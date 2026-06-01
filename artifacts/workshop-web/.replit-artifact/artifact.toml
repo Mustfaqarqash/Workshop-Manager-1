@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Workshop Admin & Mechanic App"
+version = "1.0.0"
+id = "artifacts/workshop-web"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21554
+
+[services.development]
+run = "pnpm --filter @workspace/workshop-web run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/workshop-web", "run", "build" ]
+publicDir = "artifacts/workshop-web/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21554"
+BASE_PATH = "/"

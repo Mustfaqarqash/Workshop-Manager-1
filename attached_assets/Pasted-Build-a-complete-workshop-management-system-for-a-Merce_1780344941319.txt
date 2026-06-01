@@ -1,0 +1,775 @@
+Build a complete workshop management system for a Mercedes-Benz Diesel specialist
+
+workshop (Vito / Sprinter / Atego). The system consists of TWO separate applications:
+
+===========================================
+
+APPLICATION 1: ADMIN & MECHANIC WEB APP
+
+===========================================
+
+A responsive web application accessible from any browser on desktop or laptop.
+
+Used by: Admin, Receptionist, Mechanics
+
+APPLICATION 2: CUSTOMER MOBILE APP
+
+===========================================
+
+Available on: iOS + Android
+
+Used by: Customers only
+
+Both applications share the same backend API and database.
+
+===========================================
+
+TECH STACK
+
+==========================================
+
+WEB APP (Admin + Mechanic):
+
+- Fully responsive (Desktop / Tablet)
+
+MOBILE APP (Customer):
+
+- Push Notifications: Firebase Cloud Messaging
+
+- Charts: Victory Native or Gifted Charts
+
+- Target: iOS 14+ and Android 10+
+
+===========================================
+
+USER ROLES
+
+===========================================
+
+ADMIN (Web only):
+
+- Full access to all system features
+
+- Manage staff, customers, vehicles, work orders
+
+- View all financial reports and payroll
+
+MECHANIC (Web only):
+
+- View only assigned work orders
+
+- Update repair status, log parts used
+
+- Fill digital inspection checklists
+
+- Built-in task timer
+
+CUSTOMER (Mobile App only):
+
+- View their own registered vehicles
+
+- Track current repair/service status live
+
+- View full service and maintenance history
+
+- Download invoices
+
+- Oil change tracker with alerts
+
+- Receive push notifications at every status update
+
+===========================================
+
+CORE WORKFLOW — STEP BY STEP
+
+===========================================
+
+--- STEP 1: CUSTOMER CHECK-IN (Web App - Admin Side) ---
+
+When a customer walks into the workshop, the receptionist opens
+
+the intake screen on the web app.
+
+System first asks: "Is this customer already registered?"
+
+  A) Existing Customer:
+
+     - Live search by name, phone number, or customer ID
+
+     - System displays customer profile instantly
+
+     - Proceed to Step 2
+
+  B) New Customer — Registration Form:
+
+     - Full Name
+
+     - Phone Number (primary — used as login for mobile app)
+
+     - Address / City
+
+     - Customer Type: [Individual | Company]
+
+     - If Company: Company Name + Tax Number
+
+     - Notes (VIP, referral, discount, etc.)
+
+     On save:
+
+     - Unique Customer ID auto-generated (e.g. CUST-0001)
+
+     - Mobile app account auto-created
+
+     - Temporary password sent via SMS to customer's phone
+
+     - Customer can log into the mobile app immediately
+
+     - Proceed to Step 2
+
+--- STEP 2: VEHICLE REGISTRATION / SELECTION (Web App) ---
+
+System displays all vehicles registered under the selected customer
+
+as visual cards showing:
+
+[Vehicle Type image | License Plate | Year | Last Service Date]
+
+  A) Existing Vehicle: receptionist selects it → Proceed to Step 3
+
+  B) New Vehicle — Registration Form:
+
+     - Vehicle Type: [Vito | Sprinter | Atego]
+
+     - Sub-model / Trim (e.g. Sprinter 311 CDI, Vito 116 CDI)
+
+     - Model Year
+
+     - License Plate Number
+
+     - VIN / Chassis Number (17-char field with format validation)
+
+     - Engine Number (optional)
+
+     - Color
+
+     - Current Odometer Reading (km)
+
+     - Fuel Type: Diesel (pre-selected and locked)
+
+     - Gearbox Type: [Manual | Automatic]
+
+     - Vehicle Notes (body damage, missing parts, etc.)
+
+     Each vehicle gets a unique Vehicle ID (e.g. VEH-0001)
+
+     One customer can have unlimited vehicles.
+
+     Proceed to Step 3
+
+--- STEP 3: MECHANIC ASSIGNMENT (Web App) ---
+
+System displays all mechanics as cards showing:
+
+- Name + Photo
+
+- Specialization: [Engine | Electrical | ECU/Programming | Transmission | General]
+
+- Current active work orders (workload indicator)
+
+- Availability: [Available | Busy | On Leave]
+
+Receptionist selects one or more mechanics.
+
+If no mechanic available: work order saved as [Pending Assignment]
+
+and admin receives an alert to assign later.
+
+Proceed to Step 4.
+
+--- STEP 4: WORK ORDER CREATION (Web App) ---
+
+Customer and vehicle data are auto-filled.
+
+Receptionist completes:
+
+- Work Order Number: auto-generated (e.g. WO-2024-0001)
+
+- Date & Time Received: auto-filled
+
+- Service Type (multi-select):
+
+  [Routine Maintenance | Fault Repair | Full Inspection |
+
+   ECU Programming | Transmission Repair | Cooling System |
+
+   Electrical | Brake System | Suspension | General Mechanical]
+
+- Customer Complaint / Request (large text field)
+
+- Visible Symptoms at Reception (free text)
+
+- Estimated Delivery Date
+
+- Estimated Cost (optional at this stage)
+
+- Priority: [Normal | Urgent | VIP]
+
+- Payment Method (can be set later): [Cash | Card | Bank Transfer | Credit]
+
+On Save:
+
+- Work order created with status: [New]
+
+- Assigned mechanic gets in-app notification on web
+
+- Customer receives a PUSH NOTIFICATION on their mobile app:
+
+  "Your vehicle [Plate] has been received. Work Order: WO-2024-0001"
+
+- Printable reception receipt generated (PDF)
+
+--- STEP 5: INSPECTION (Web App - Mechanic Side) ---
+
+Mechanic opens work order and fills model-specific checklist:
+
+VITO CHECKLIST:
+
+Engine oil | Coolant | Brake fluid | Air filter | Fuel filter |
+
+Glow plugs | Turbo | EGR valve | DPF | Transmission fluid |
+
+Brake pads F/R | Tires | Battery | Belts | Suspension |
+
+Steering | AC | All lights | OBD fault scan
+
+SPRINTER CHECKLIST (Vito list plus):
+
+Rear differential | Load sensor | Leaf springs |
+
+Sliding door | Roof condition
+
+ATEGO CHECKLIST (Vito list plus):
+
+Air brake system | Air tanks | Exhaust brake |
+
+AdBlue system | Tachograph
+
+Each item: ✅ OK | ⚠️ Needs Attention | ❌ Needs Repair
+
+Upload fault photos | Write diagnosis report | Log parts needed
+
+Status updated to: [Under Inspection]
+
+--- STEP 6: COST ESTIMATION & CUSTOMER APPROVAL ---
+
+Admin sets final estimated cost:
+
+- Labor cost + Parts cost = Total Estimated Cost
+
+Customer receives PUSH NOTIFICATION on mobile app with cost breakdown.
+
+Customer approves or rejects directly from the mobile app.
+
+- Approved → status: [In Repair]
+
+- Rejected → status: [Cancelled] with reason logged
+
+--- STEP 7: REPAIR EXECUTION (Web App - Mechanic Side) ---
+
+- Mechanic performs repair
+
+- Logs parts used (auto-deducted from inventory)
+
+- Task timer running
+
+- Adds repair notes
+
+- Status: [Ready for Testing]
+
+--- STEP 8: DELIVERY (Web App - Admin Side) ---
+
+- Admin marks vehicle as tested and confirmed
+
+- Final cost confirmed, invoice PDF auto-generated
+
+- Status: [Ready for Delivery]
+
+- Customer receives PUSH NOTIFICATION on mobile app:
+
+  "Your vehicle is ready for pickup!"
+
+- Customer can view and download invoice from mobile app
+
+- On pickup: admin marks [Delivered] + logs payment
+
+- Oil change tracker updated in mobile app if oil was changed
+
+===========================================
+
+WEB APPLICATION — ADMIN SCREENS
+
+===========================================
+
+Dashboard Overview:
+
+- KPI cards: vehicles in workshop | monthly revenue |
+
+  open work orders | active staff | total customers
+
+- Line Chart: revenue last 12 months
+
+- Pie Chart: most common fault types
+
+- Bar Chart: most used parts | weekly workload | mechanic performance
+
+Work Orders:
+
+- Full searchable/filterable/sortable table
+
+- Filters: status | mechanic | vehicle type | date range | priority
+
+- Color-coded rows by status and priority
+
+- Bulk actions: assign | change status | export
+
+Staff Management:
+
+- Profile: name, photo, title, phone, email, hire date
+
+- Base salary + commission % per completed work order
+
+- Monthly completed orders + total earnings
+
+- Payroll report: base + commissions + bonuses - deductions = net
+
+- Export payroll as PDF or Excel
+
+Customer Management:
+
+- Search customers + view full profiles
+
+- All registered vehicles per customer
+
+- Full transaction history + lifetime spend
+
+- Reset mobile app password / disable account
+
+- Internal notes
+
+Vehicle Registry:
+
+- All vehicles searchable by plate, VIN, type, customer
+
+- Full service history per vehicle
+
+Inventory:
+
+- Part number, name, brand, compatible models
+
+- Quantity + minimum stock alert
+
+- Buy / sell price + profit margin
+
+- Low-stock notifications
+
+- Stock movement log per work order
+
+Financial Reports:
+
+- Revenue by day / week / month / year
+
+- Cost breakdown: labor vs parts
+
+- Net profit | pending invoices | revenue per mechanic
+
+- Export PDF / Excel
+
+===========================================
+
+WEB APPLICATION — MECHANIC SCREENS
+
+===========================================
+
+- Kanban or list view of assigned work orders
+
+- Vehicle info + customer complaint per order
+
+- Model-specific inspection checklist
+
+- Photo upload for faults
+
+- Parts logging (real-time inventory deduction)
+
+- Diagnosis and repair notes
+
+- Status updates at each stage
+
+- Task timer
+
+- Personal earnings / commissions dashboard
+
+===========================================
+
+MOBILE APPLICATION — CUSTOMER SCREENS
+
+===========================================
+
+SCREEN 1 — Login:
+
+- Phone number + password login
+
+- "Forgot password" → OTP via SMS
+
+- Biometric login (Face ID / Fingerprint) after first login
+
+SCREEN 2 — Home:
+
+- Welcome message: "Hello, [Name]"
+
+- Notification bell with unread badge
+
+- Vehicle cards with model image (Vito / Sprinter / Atego)
+
+- Active repair banner if a vehicle is currently in the workshop
+
+- Quick actions: [My Vehicles | Service History | Book Appointment]
+
+SCREEN 3 — My Vehicles:
+
+- Card per vehicle: image | plate | model | year
+
+- Tap to open vehicle detail screen
+
+- Button: "+ Add Vehicle" (sends request to workshop — admin confirms)
+
+SCREEN 4 — Vehicle Detail:
+
+- Vehicle info: model, year, plate, VIN, color, gearbox
+
+- Current odometer
+
+- Last service date
+
+SCREEN 5 — Live Repair Tracker:
+
+- Visual step progress bar:
+
+  [Received → Inspection → Diagnosis → Awaiting Parts
+
+   → In Repair → Testing → Ready]
+
+- Each step shows timestamp when completed
+
+- Current active step is highlighted and animated
+
+- Mechanic notes (admin-approved before shown)
+
+- Estimated cost shown after admin confirmation
+
+- Approve / Reject cost button (Step 6 approval)
+
+SCREEN 6 — Service History:
+
+- List of all past work orders for selected vehicle
+
+- Each item: date | service type | cost | work order number
+
+- Tap to view details
+
+- Download invoice as PDF
+
+SCREEN 7 — Oil Change Tracker:
+
+- Visual circular or linear gauge showing:
+
+  * Last oil change: odometer + date
+
+  * Oil type + spec (e.g. 5W-30 MB 229.5)
+
+  * KM driven since last change
+
+  * KM remaining until next change
+
+- Color status ring:
+
+  Green  = more than 2,000 km remaining
+
+  Orange = less than 2,000 km remaining
+
+  Red    = overdue
+
+- Predicted next change date
+
+- "Book Oil Change" button → sends request to workshop
+
+SCREEN 8 — Notifications:
+
+- Full list of all push notifications received
+
+- Tap to open related work order or vehicle
+
+- Types:
+
+  * Vehicle received confirmation
+
+  * Inspection complete
+
+  * Cost estimate ready (with approve/reject action)
+
+  * Repair in progress update
+
+  * Vehicle ready for pickup
+
+  * Oil change reminder
+
+  * Invoice available
+
+SCREEN 9 — Profile:
+
+- View and edit personal info (name, phone, email)
+
+- Change password
+
+- Language toggle: English / Arabic
+
+- Logout
+
+PUSH NOTIFICATION TRIGGERS (Backend → Mobile App):
+
+1. Vehicle received at workshop
+
+2. Inspection complete — diagnosis ready
+
+3. Cost estimate sent — action required
+
+4. Customer approved or rejected (confirmation)
+
+5. Repair started
+
+6. Vehicle ready for pickup
+
+7. Invoice available for download
+
+8. Oil change due reminder (automated, scheduled)
+
+===========================================
+
+ROUTES — WEB APP
+
+===========================================
+
+/login
+
+/admin/dashboard
+
+/admin/intake
+
+/admin/work-orders
+
+/admin/work-orders/new
+
+/admin/work-orders/:id
+
+/admin/customers
+
+/admin/customers/new
+
+/admin/customers/:id
+
+/admin/customers/:id/vehicles
+
+/admin/customers/:id/vehicles/new
+
+/admin/vehicles
+
+/admin/vehicles/:id
+
+/admin/staff
+
+/admin/staff/:id
+
+/admin/inventory
+
+/admin/reports
+
+/mechanic/dashboard
+
+/mechanic/tasks
+
+/mechanic/tasks/:id
+
+SCREENS — MOBILE APP
+
+===========================================
+
+Login Screen
+
+Home Screen
+
+My Vehicles Screen
+
+Vehicle Detail Screen
+
+Live Repair Tracker Screen
+
+Service History Screen
+
+Oil Change Tracker Screen
+
+Notifications Screen
+
+Profile Screen
+
+===========================================
+
+DATABASE SCHEMA
+
+===========================================
+
+Users:
+
+  id, full_name, phone, address, city,
+
+  id_number, customer_type, company_name, tax_number,
+
+  password_hash, role, fcm_token (for push notifications),
+
+  notes, is_active, created_at
+
+Vehicles:
+
+  id, customer_id, type (vito/sprinter/atego), sub_model,
+
+  year, plate, vin, engine_number, color,
+
+  current_mileage, gearbox_type, notes, created_at
+
+WorkOrders:
+
+  id, order_number, vehicle_id, customer_id,
+
+  mechanic_ids (array), service_types (array),
+
+  customer_complaint, reception_notes, priority,
+
+  status, estimated_cost, actual_cost, labor_cost, parts_cost,
+
+  customer_approval_status, customer_approval_date,
+
+  payment_method, payment_status,
+
+  estimated_delivery, actual_delivery,
+
+  created_at, delivered_at
+
+InspectionReports:
+
+  id, work_order_id, mechanic_id,
+
+  checklist (JSON — model-specific),
+
+  diagnosis_notes, photos (array of URLs), created_at
+
+WorkOrderParts:
+
+  id, work_order_id, part_id, quantity, unit_price
+
+OilChanges:
+
+  id, vehicle_id, work_order_id, mileage_at_change,
+
+  oil_type, oil_spec, change_date,
+
+  next_change_mileage, next_change_date
+
+Parts:
+
+  id, name, part_number, brand,
+
+  compatible_models (array),
+
+  quantity_in_stock, min_stock,
+
+  buy_price, sell_price, supplier_info, created_at
+
+Payments:
+
+  id, work_order_id, amount, method, paid_at, notes
+
+StaffSalaries:
+
+  id, staff_id, month, base_salary, commissions,
+
+  bonuses, deductions, net, paid_at, payment_method
+
+Notifications:
+
+  id, user_id, type, title, message,
+
+  related_id (work_order_id or vehicle_id),
+
+  is_read, sent_at
+
+===========================================
+
+EXTRA FEATURES
+
+===========================================
+
+- Admin web: in-app notification bell
+
+- Mobile: full push notification system via FCM
+
+- Printable reception receipt on check-in (PDF — web)
+
+- Printable inspection report (PDF — web)
+
+- Auto-generated invoice PDF (accessible on both web and mobile)
+
+- QR Code on every work order for quick lookup
+
+- Post-service rating from customer (1–5 stars) via mobile app
+
+- English + Arabic (RTL) language support on both platforms
+
+- Biometric login on mobile (Face ID / Fingerprint)
+
+===========================================
+
+DEVELOPER NOTES
+
+===========================================
+
+3. FCM token stored per user — update on every mobile app login
+
+4. Customer approval (Step 6) must be handled via mobile app
+
+   with a real-time status sync to the web admin panel
+
+5. The intake flow on the web app must be fast and linear —
+
+   prioritize UX for the receptionist
+
+6. One customer → unlimited vehicles (design all models accordingly)
+
+7. A work order links to exactly one vehicle but can have
+
+   multiple mechanics
+
+8. Mechanic assignment screen shows real-time workload
+
+9. All inventory deductions require a confirmation step
+
+10. All status changes are timestamped and logged permanently
+
+11. Invoices and receipts auto-generate as PDFs
+
+12. Work order numbers are sequential: WO-2024-0001
+
+13. Use mock/seed data for all roles during development
+
+14. Mobile app must work offline for viewing cached data
+
+    and sync when back online
+
+15. All monetary values use consistent currency formatting

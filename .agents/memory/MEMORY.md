@@ -1,0 +1,2 @@
+- [Orval hook call pattern](orval-hook-pattern.md) — generated hooks take params DIRECTLY as first arg, never wrapped in `{ params: {...} }`
+- [Workshop app overview](workshop-overview.md) — WorkshopOS stack, credentials, DB schema, route map, status flow

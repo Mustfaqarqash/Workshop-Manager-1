@@ -3,20 +3,44 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Workshop Management System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: customers
+    description: Customer management
+  - name: vehicles
+    description: Vehicle management
+  - name: workOrders
+    description: Work order management
+  - name: staff
+    description: Staff management
+  - name: inventory
+    description: Parts and inventory
+  - name: inspections
+    description: Inspection reports
+  - name: oilChanges
+    description: Oil change tracking
+  - name: payments
+    description: Payment records
+  - name: notifications
+    description: Notifications
+  - name: dashboard
+    description: Dashboard and analytics
+  - name: salaries
+    description: Staff salary and payroll
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +48,2104 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # AUTH
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login (staff via username/password, customer via phone/password)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # CUSTOMERS
+  /customers:
+    get:
+      operationId: listCustomers
+      tags: [customers]
+      summary: List/search customers
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of customers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Customer"
+    post:
+      operationId: createCustomer
+      tags: [customers]
+      summary: Register a new customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerInput"
+      responses:
+        "201":
+          description: Customer created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+
+  /customers/{id}:
+    get:
+      operationId: getCustomer
+      tags: [customers]
+      summary: Get customer by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Customer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+    patch:
+      operationId: updateCustomer
+      tags: [customers]
+      summary: Update customer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerUpdate"
+      responses:
+        "200":
+          description: Updated customer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+    delete:
+      operationId: deleteCustomer
+      tags: [customers]
+      summary: Delete customer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /customers/{id}/summary:
+    get:
+      operationId: getCustomerSummary
+      tags: [customers]
+      summary: Customer lifetime summary (vehicle count, total spend, order count)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Customer summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerSummary"
+
+  # VEHICLES
+  /vehicles:
+    get:
+      operationId: listVehicles
+      tags: [vehicles]
+      summary: List all vehicles (with optional search)
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: customerId
+          in: query
+          schema:
+            type: integer
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of vehicles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Vehicle"
+    post:
+      operationId: createVehicle
+      tags: [vehicles]
+      summary: Register a new vehicle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleInput"
+      responses:
+        "201":
+          description: Vehicle created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+
+  /vehicles/{id}:
+    get:
+      operationId: getVehicle
+      tags: [vehicles]
+      summary: Get vehicle by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Vehicle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+    patch:
+      operationId: updateVehicle
+      tags: [vehicles]
+      summary: Update vehicle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleUpdate"
+      responses:
+        "200":
+          description: Updated vehicle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+
+  /vehicles/{id}/service-history:
+    get:
+      operationId: getVehicleServiceHistory
+      tags: [vehicles]
+      summary: Full service history for a vehicle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Service history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkOrder"
+
+  # WORK ORDERS
+  /work-orders:
+    get:
+      operationId: listWorkOrders
+      tags: [workOrders]
+      summary: List/search work orders
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: mechanicId
+          in: query
+          schema:
+            type: integer
+        - name: vehicleType
+          in: query
+          schema:
+            type: string
+        - name: priority
+          in: query
+          schema:
+            type: string
+        - name: customerId
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of work orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkOrder"
+    post:
+      operationId: createWorkOrder
+      tags: [workOrders]
+      summary: Create a new work order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkOrderInput"
+      responses:
+        "201":
+          description: Work order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkOrder"
+
+  /work-orders/{id}:
+    get:
+      operationId: getWorkOrder
+      tags: [workOrders]
+      summary: Get work order by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Work order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkOrder"
+    patch:
+      operationId: updateWorkOrder
+      tags: [workOrders]
+      summary: Update work order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkOrderUpdate"
+      responses:
+        "200":
+          description: Updated work order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkOrder"
+    delete:
+      operationId: deleteWorkOrder
+      tags: [workOrders]
+      summary: Delete work order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /work-orders/{id}/status:
+    patch:
+      operationId: updateWorkOrderStatus
+      tags: [workOrders]
+      summary: Update work order status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkOrderStatusUpdate"
+      responses:
+        "200":
+          description: Updated work order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkOrder"
+
+  /work-orders/{id}/approve:
+    post:
+      operationId: customerApproveWorkOrder
+      tags: [workOrders]
+      summary: Customer approves or rejects cost estimate
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalInput"
+      responses:
+        "200":
+          description: Approval recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkOrder"
+
+  /work-orders/{id}/parts:
+    get:
+      operationId: listWorkOrderParts
+      tags: [workOrders]
+      summary: List parts used in a work order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Parts list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkOrderPart"
+    post:
+      operationId: addWorkOrderPart
+      tags: [workOrders]
+      summary: Add part to work order (deducts from inventory)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkOrderPartInput"
+      responses:
+        "201":
+          description: Part added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkOrderPart"
+
+  /work-orders/{id}/rating:
+    post:
+      operationId: rateWorkOrder
+      tags: [workOrders]
+      summary: Customer submits post-service rating
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RatingInput"
+      responses:
+        "200":
+          description: Rating submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkOrder"
+
+  # STAFF
+  /staff:
+    get:
+      operationId: listStaff
+      tags: [staff]
+      summary: List all staff members
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+        - name: available
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of staff
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Staff"
+    post:
+      operationId: createStaff
+      tags: [staff]
+      summary: Create a staff member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffInput"
+      responses:
+        "201":
+          description: Staff created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Staff"
+
+  /staff/{id}:
+    get:
+      operationId: getStaff
+      tags: [staff]
+      summary: Get staff member by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Staff member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Staff"
+    patch:
+      operationId: updateStaff
+      tags: [staff]
+      summary: Update staff member
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffUpdate"
+      responses:
+        "200":
+          description: Updated staff
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Staff"
+    delete:
+      operationId: deleteStaff
+      tags: [staff]
+      summary: Delete staff member
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /staff/{id}/performance:
+    get:
+      operationId: getStaffPerformance
+      tags: [staff]
+      summary: Get mechanic performance stats (current month)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Performance stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffPerformance"
+
+  # INVENTORY / PARTS
+  /parts:
+    get:
+      operationId: listParts
+      tags: [inventory]
+      summary: List/search parts
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: lowStock
+          in: query
+          schema:
+            type: boolean
+        - name: compatibleModel
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of parts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Part"
+    post:
+      operationId: createPart
+      tags: [inventory]
+      summary: Add a new part to inventory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartInput"
+      responses:
+        "201":
+          description: Part created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Part"
+
+  /parts/{id}:
+    get:
+      operationId: getPart
+      tags: [inventory]
+      summary: Get part by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Part
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Part"
+    patch:
+      operationId: updatePart
+      tags: [inventory]
+      summary: Update part
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartUpdate"
+      responses:
+        "200":
+          description: Updated part
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Part"
+    delete:
+      operationId: deletePart
+      tags: [inventory]
+      summary: Delete part
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # INSPECTIONS
+  /inspections:
+    get:
+      operationId: listInspections
+      tags: [inspections]
+      summary: List inspection reports
+      parameters:
+        - name: workOrderId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of inspection reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InspectionReport"
+    post:
+      operationId: createInspection
+      tags: [inspections]
+      summary: Submit inspection report for a work order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InspectionInput"
+      responses:
+        "201":
+          description: Inspection report created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectionReport"
+
+  /inspections/{id}:
+    get:
+      operationId: getInspection
+      tags: [inspections]
+      summary: Get inspection report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Inspection report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectionReport"
+    patch:
+      operationId: updateInspection
+      tags: [inspections]
+      summary: Update inspection report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InspectionUpdate"
+      responses:
+        "200":
+          description: Updated inspection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectionReport"
+
+  # OIL CHANGES
+  /oil-changes:
+    get:
+      operationId: listOilChanges
+      tags: [oilChanges]
+      summary: List oil change records
+      parameters:
+        - name: vehicleId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Oil changes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OilChange"
+    post:
+      operationId: createOilChange
+      tags: [oilChanges]
+      summary: Log an oil change
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OilChangeInput"
+      responses:
+        "201":
+          description: Oil change logged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OilChange"
+
+  /oil-changes/vehicle/{vehicleId}/latest:
+    get:
+      operationId: getLatestOilChange
+      tags: [oilChanges]
+      summary: Get latest oil change for a vehicle (for the tracker)
+      parameters:
+        - name: vehicleId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Latest oil change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OilChange"
+
+  # PAYMENTS
+  /payments:
+    get:
+      operationId: listPayments
+      tags: [payments]
+      summary: List payment records
+      parameters:
+        - name: workOrderId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payment"
+    post:
+      operationId: createPayment
+      tags: [payments]
+      summary: Record a payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInput"
+      responses:
+        "201":
+          description: Payment recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+
+  # NOTIFICATIONS
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: List notifications for the current user
+      parameters:
+        - name: unreadOnly
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/{id}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Notification marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      responses:
+        "200":
+          description: All marked read
+
+  # SALARIES / PAYROLL
+  /salaries:
+    get:
+      operationId: listSalaries
+      tags: [salaries]
+      summary: List salary records
+      parameters:
+        - name: staffId
+          in: query
+          schema:
+            type: integer
+        - name: month
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Salary records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Salary"
+    post:
+      operationId: createSalary
+      tags: [salaries]
+      summary: Create a salary/payroll record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SalaryInput"
+      responses:
+        "201":
+          description: Salary record created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Salary"
+
+  /salaries/{id}:
+    patch:
+      operationId: updateSalary
+      tags: [salaries]
+      summary: Update a salary record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SalaryUpdate"
+      responses:
+        "200":
+          description: Updated salary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Salary"
+
+  # DASHBOARD & REPORTS
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: KPI cards — vehicles in workshop, revenue, open orders, active staff, total customers
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/revenue-chart:
+    get:
+      operationId: getRevenueChart
+      tags: [dashboard]
+      summary: Monthly revenue for last 12 months
+      responses:
+        "200":
+          description: Revenue chart data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RevenuePoint"
+
+  /dashboard/fault-types:
+    get:
+      operationId: getFaultTypes
+      tags: [dashboard]
+      summary: Breakdown of most common fault/service types (pie chart)
+      responses:
+        "200":
+          description: Fault type distribution
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FaultTypeCount"
+
+  /dashboard/mechanic-performance:
+    get:
+      operationId: getMechanicPerformance
+      tags: [dashboard]
+      summary: Completed orders and earnings per mechanic (bar chart)
+      responses:
+        "200":
+          description: Mechanic performance data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MechanicStat"
+
+  /dashboard/recent-work-orders:
+    get:
+      operationId: getRecentWorkOrders
+      tags: [dashboard]
+      summary: Latest 10 work orders for dashboard activity feed
+      responses:
+        "200":
+          description: Recent work orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkOrder"
+
+  /reports/financial:
+    get:
+      operationId: getFinancialReport
+      tags: [dashboard]
+      summary: Financial report — revenue, costs, profit by date range
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+        - name: to
+          in: query
+          schema:
+            type: string
+        - name: groupBy
+          in: query
+          schema:
+            type: string
+            enum: [day, week, month, year]
+            default: month
+      responses:
+        "200":
+          description: Financial report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialReport"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    # AUTH
+    LoginInput:
+      type: object
+      required: [identifier, password]
+      properties:
+        identifier:
+          type: string
+          description: Phone number or username
+        password:
+          type: string
+        role:
+          type: string
+          enum: [admin, mechanic, customer]
+
+    AuthResponse:
+      type: object
+      required: [user, token]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+
+    # USER / CUSTOMER
+    User:
+      type: object
+      required: [id, fullName, phone, role, isActive, createdAt]
+      properties:
+        id:
+          type: integer
+        customerId:
+          type: ["string", "null"]
+        fullName:
+          type: string
+        phone:
+          type: string
+        address:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        customerType:
+          type: ["string", "null"]
+          enum: [individual, company, null]
+        companyName:
+          type: ["string", "null"]
+        taxNumber:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [admin, mechanic, customer]
+        specialization:
+          type: ["string", "null"]
+        availability:
+          type: ["string", "null"]
+          enum: [available, busy, on_leave, null]
+        photoUrl:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    Customer:
+      type: object
+      required: [id, customerId, fullName, phone, role, isActive, createdAt]
+      properties:
+        id:
+          type: integer
+        customerId:
+          type: string
+        fullName:
+          type: string
+        phone:
+          type: string
+        address:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        customerType:
+          type: string
+          enum: [individual, company]
+        companyName:
+          type: ["string", "null"]
+        taxNumber:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    CustomerInput:
+      type: object
+      required: [fullName, phone, customerType]
+      properties:
+        fullName:
+          type: string
+        phone:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        customerType:
+          type: string
+          enum: [individual, company]
+        companyName:
+          type: string
+        taxNumber:
+          type: string
+        notes:
+          type: string
+
+    CustomerUpdate:
+      type: object
+      properties:
+        fullName:
+          type: string
+        phone:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        customerType:
+          type: string
+        companyName:
+          type: string
+        taxNumber:
+          type: string
+        notes:
+          type: string
+        isActive:
+          type: boolean
+
+    CustomerSummary:
+      type: object
+      required: [customerId, vehicleCount, totalOrders, totalSpend, lastVisit]
+      properties:
+        customerId:
+          type: integer
+        vehicleCount:
+          type: integer
+        totalOrders:
+          type: integer
+        totalSpend:
+          type: number
+        lastVisit:
+          type: ["string", "null"]
+
+    # VEHICLE
+    Vehicle:
+      type: object
+      required: [id, vehicleId, customerId, type, year, plate, gearboxType, createdAt]
+      properties:
+        id:
+          type: integer
+        vehicleId:
+          type: string
+        customerId:
+          type: integer
+        customer:
+          $ref: "#/components/schemas/Customer"
+        type:
+          type: string
+          enum: [vito, sprinter, atego]
+        subModel:
+          type: ["string", "null"]
+        year:
+          type: integer
+        plate:
+          type: string
+        vin:
+          type: ["string", "null"]
+        engineNumber:
+          type: ["string", "null"]
+        color:
+          type: ["string", "null"]
+        currentMileage:
+          type: ["integer", "null"]
+        gearboxType:
+          type: string
+          enum: [manual, automatic]
+        notes:
+          type: ["string", "null"]
+        lastServiceDate:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    VehicleInput:
+      type: object
+      required: [customerId, type, year, plate, gearboxType]
+      properties:
+        customerId:
+          type: integer
+        type:
+          type: string
+          enum: [vito, sprinter, atego]
+        subModel:
+          type: string
+        year:
+          type: integer
+        plate:
+          type: string
+        vin:
+          type: string
+        engineNumber:
+          type: string
+        color:
+          type: string
+        currentMileage:
+          type: integer
+        gearboxType:
+          type: string
+          enum: [manual, automatic]
+        notes:
+          type: string
+
+    VehicleUpdate:
+      type: object
+      properties:
+        subModel:
+          type: string
+        year:
+          type: integer
+        plate:
+          type: string
+        vin:
+          type: string
+        engineNumber:
+          type: string
+        color:
+          type: string
+        currentMileage:
+          type: integer
+        gearboxType:
+          type: string
+        notes:
+          type: string
+
+    # WORK ORDER
+    WorkOrder:
+      type: object
+      required: [id, orderNumber, vehicleId, customerId, status, priority, createdAt]
+      properties:
+        id:
+          type: integer
+        orderNumber:
+          type: string
+        vehicleId:
+          type: integer
+        customerId:
+          type: integer
+        vehicle:
+          $ref: "#/components/schemas/Vehicle"
+        customer:
+          $ref: "#/components/schemas/Customer"
+        mechanicIds:
+          type: array
+          items:
+            type: integer
+        mechanics:
+          type: array
+          items:
+            $ref: "#/components/schemas/Staff"
+        serviceTypes:
+          type: array
+          items:
+            type: string
+        customerComplaint:
+          type: ["string", "null"]
+        receptionNotes:
+          type: ["string", "null"]
+        priority:
+          type: string
+          enum: [normal, urgent, vip]
+        status:
+          type: string
+          enum: [new, under_inspection, awaiting_approval, in_repair, ready_for_testing, ready_for_delivery, delivered, cancelled]
+        estimatedCost:
+          type: ["number", "null"]
+        actualCost:
+          type: ["number", "null"]
+        laborCost:
+          type: ["number", "null"]
+        partsCost:
+          type: ["number", "null"]
+        customerApprovalStatus:
+          type: ["string", "null"]
+          enum: [pending, approved, rejected, null]
+        customerApprovalDate:
+          type: ["string", "null"]
+        paymentMethod:
+          type: ["string", "null"]
+          enum: [cash, card, bank_transfer, credit, null]
+        paymentStatus:
+          type: ["string", "null"]
+          enum: [pending, paid, partial, null]
+        estimatedDelivery:
+          type: ["string", "null"]
+        actualDelivery:
+          type: ["string", "null"]
+        rejectionReason:
+          type: ["string", "null"]
+        rating:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+        deliveredAt:
+          type: ["string", "null"]
+
+    WorkOrderInput:
+      type: object
+      required: [vehicleId, customerId, serviceTypes, priority]
+      properties:
+        vehicleId:
+          type: integer
+        customerId:
+          type: integer
+        mechanicIds:
+          type: array
+          items:
+            type: integer
+        serviceTypes:
+          type: array
+          items:
+            type: string
+        customerComplaint:
+          type: string
+        receptionNotes:
+          type: string
+        priority:
+          type: string
+          enum: [normal, urgent, vip]
+        estimatedCost:
+          type: number
+        estimatedDelivery:
+          type: string
+        paymentMethod:
+          type: string
+
+    WorkOrderUpdate:
+      type: object
+      properties:
+        mechanicIds:
+          type: array
+          items:
+            type: integer
+        serviceTypes:
+          type: array
+          items:
+            type: string
+        customerComplaint:
+          type: string
+        receptionNotes:
+          type: string
+        priority:
+          type: string
+        estimatedCost:
+          type: number
+        actualCost:
+          type: number
+        laborCost:
+          type: number
+        partsCost:
+          type: number
+        estimatedDelivery:
+          type: string
+        paymentMethod:
+          type: string
+        paymentStatus:
+          type: string
+
+    WorkOrderStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [new, under_inspection, awaiting_approval, in_repair, ready_for_testing, ready_for_delivery, delivered, cancelled]
+        notes:
+          type: string
+
+    ApprovalInput:
+      type: object
+      required: [approved]
+      properties:
+        approved:
+          type: boolean
+        rejectionReason:
+          type: string
+
+    RatingInput:
+      type: object
+      required: [rating]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+
+    # WORK ORDER PARTS
+    WorkOrderPart:
+      type: object
+      required: [id, workOrderId, partId, quantity, unitPrice]
+      properties:
+        id:
+          type: integer
+        workOrderId:
+          type: integer
+        partId:
+          type: integer
+        part:
+          $ref: "#/components/schemas/Part"
+        quantity:
+          type: integer
+        unitPrice:
+          type: number
+
+    WorkOrderPartInput:
+      type: object
+      required: [partId, quantity, unitPrice]
+      properties:
+        partId:
+          type: integer
+        quantity:
+          type: integer
+        unitPrice:
+          type: number
+
+    # STAFF
+    Staff:
+      type: object
+      required: [id, fullName, phone, role, availability, createdAt]
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [admin, mechanic, receptionist]
+        specialization:
+          type: ["string", "null"]
+          enum: [engine, electrical, ecu_programming, transmission, general, null]
+        availability:
+          type: string
+          enum: [available, busy, on_leave]
+        photoUrl:
+          type: ["string", "null"]
+        baseSalary:
+          type: ["number", "null"]
+        commissionPercent:
+          type: ["number", "null"]
+        hireDate:
+          type: ["string", "null"]
+        activeOrderCount:
+          type: integer
+        createdAt:
+          type: string
+
+    StaffInput:
+      type: object
+      required: [fullName, phone, role, availability]
+      properties:
+        fullName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [admin, mechanic, receptionist]
+        specialization:
+          type: string
+        availability:
+          type: string
+          enum: [available, busy, on_leave]
+        photoUrl:
+          type: string
+        baseSalary:
+          type: number
+        commissionPercent:
+          type: number
+        hireDate:
+          type: string
+
+    StaffUpdate:
+      type: object
+      properties:
+        fullName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        specialization:
+          type: string
+        availability:
+          type: string
+        photoUrl:
+          type: string
+        baseSalary:
+          type: number
+        commissionPercent:
+          type: number
+        hireDate:
+          type: string
+
+    StaffPerformance:
+      type: object
+      required: [staffId, completedOrders, totalEarnings, commissions]
+      properties:
+        staffId:
+          type: integer
+        month:
+          type: string
+        completedOrders:
+          type: integer
+        totalEarnings:
+          type: number
+        commissions:
+          type: number
+        averageRating:
+          type: ["number", "null"]
+
+    # PART / INVENTORY
+    Part:
+      type: object
+      required: [id, name, partNumber, quantityInStock, minStock, buyPrice, sellPrice, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        partNumber:
+          type: string
+        brand:
+          type: ["string", "null"]
+        compatibleModels:
+          type: array
+          items:
+            type: string
+        quantityInStock:
+          type: integer
+        minStock:
+          type: integer
+        buyPrice:
+          type: number
+        sellPrice:
+          type: number
+        supplierInfo:
+          type: ["string", "null"]
+        isLowStock:
+          type: boolean
+        profitMargin:
+          type: number
+        createdAt:
+          type: string
+
+    PartInput:
+      type: object
+      required: [name, partNumber, quantityInStock, minStock, buyPrice, sellPrice]
+      properties:
+        name:
+          type: string
+        partNumber:
+          type: string
+        brand:
+          type: string
+        compatibleModels:
+          type: array
+          items:
+            type: string
+        quantityInStock:
+          type: integer
+        minStock:
+          type: integer
+        buyPrice:
+          type: number
+        sellPrice:
+          type: number
+        supplierInfo:
+          type: string
+
+    PartUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        partNumber:
+          type: string
+        brand:
+          type: string
+        compatibleModels:
+          type: array
+          items:
+            type: string
+        quantityInStock:
+          type: integer
+        minStock:
+          type: integer
+        buyPrice:
+          type: number
+        sellPrice:
+          type: number
+        supplierInfo:
+          type: string
+
+    # INSPECTION
+    InspectionReport:
+      type: object
+      required: [id, workOrderId, mechanicId, checklist, createdAt]
+      properties:
+        id:
+          type: integer
+        workOrderId:
+          type: integer
+        mechanicId:
+          type: integer
+        mechanic:
+          $ref: "#/components/schemas/Staff"
+        checklist:
+          type: object
+          description: JSON object with checklist items and their status (ok/attention/repair)
+          additionalProperties:
+            type: string
+        diagnosisNotes:
+          type: ["string", "null"]
+        repairNotes:
+          type: ["string", "null"]
+        photos:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+
+    InspectionInput:
+      type: object
+      required: [workOrderId, mechanicId, checklist]
+      properties:
+        workOrderId:
+          type: integer
+        mechanicId:
+          type: integer
+        checklist:
+          type: object
+          additionalProperties:
+            type: string
+        diagnosisNotes:
+          type: string
+        repairNotes:
+          type: string
+        photos:
+          type: array
+          items:
+            type: string
+
+    InspectionUpdate:
+      type: object
+      properties:
+        checklist:
+          type: object
+          additionalProperties:
+            type: string
+        diagnosisNotes:
+          type: string
+        repairNotes:
+          type: string
+        photos:
+          type: array
+          items:
+            type: string
+
+    # OIL CHANGE
+    OilChange:
+      type: object
+      required: [id, vehicleId, mileageAtChange, changeDate, nextChangeMileage]
+      properties:
+        id:
+          type: integer
+        vehicleId:
+          type: integer
+        workOrderId:
+          type: ["integer", "null"]
+        mileageAtChange:
+          type: integer
+        oilType:
+          type: ["string", "null"]
+        oilSpec:
+          type: ["string", "null"]
+        changeDate:
+          type: string
+        nextChangeMileage:
+          type: integer
+        nextChangeDate:
+          type: ["string", "null"]
+        currentMileage:
+          type: ["integer", "null"]
+        kmSinceChange:
+          type: ["integer", "null"]
+        kmRemaining:
+          type: ["integer", "null"]
+        status:
+          type: string
+          enum: [ok, warning, overdue]
+
+    OilChangeInput:
+      type: object
+      required: [vehicleId, mileageAtChange, changeDate, nextChangeMileage]
+      properties:
+        vehicleId:
+          type: integer
+        workOrderId:
+          type: integer
+        mileageAtChange:
+          type: integer
+        oilType:
+          type: string
+        oilSpec:
+          type: string
+        changeDate:
+          type: string
+        nextChangeMileage:
+          type: integer
+        nextChangeDate:
+          type: string
+
+    # PAYMENT
+    Payment:
+      type: object
+      required: [id, workOrderId, amount, method, paidAt]
+      properties:
+        id:
+          type: integer
+        workOrderId:
+          type: integer
+        amount:
+          type: number
+        method:
+          type: string
+          enum: [cash, card, bank_transfer, credit]
+        paidAt:
+          type: string
+        notes:
+          type: ["string", "null"]
+
+    PaymentInput:
+      type: object
+      required: [workOrderId, amount, method]
+      properties:
+        workOrderId:
+          type: integer
+        amount:
+          type: number
+        method:
+          type: string
+          enum: [cash, card, bank_transfer, credit]
+        notes:
+          type: string
+
+    # NOTIFICATION
+    Notification:
+      type: object
+      required: [id, userId, type, title, message, isRead, sentAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+          enum: [vehicle_received, inspection_complete, cost_estimate, approval_confirmed, repair_started, vehicle_ready, invoice_available, oil_change_reminder]
+        title:
+          type: string
+        message:
+          type: string
+        relatedId:
+          type: ["integer", "null"]
+        isRead:
+          type: boolean
+        sentAt:
+          type: string
+
+    # SALARY
+    Salary:
+      type: object
+      required: [id, staffId, month, baseSalary, net]
+      properties:
+        id:
+          type: integer
+        staffId:
+          type: integer
+        staff:
+          $ref: "#/components/schemas/Staff"
+        month:
+          type: string
+        baseSalary:
+          type: number
+        commissions:
+          type: number
+        bonuses:
+          type: number
+        deductions:
+          type: number
+        net:
+          type: number
+        paidAt:
+          type: ["string", "null"]
+        paymentMethod:
+          type: ["string", "null"]
+
+    SalaryInput:
+      type: object
+      required: [staffId, month, baseSalary]
+      properties:
+        staffId:
+          type: integer
+        month:
+          type: string
+        baseSalary:
+          type: number
+        commissions:
+          type: number
+        bonuses:
+          type: number
+        deductions:
+          type: number
+        paymentMethod:
+          type: string
+
+    SalaryUpdate:
+      type: object
+      properties:
+        commissions:
+          type: number
+        bonuses:
+          type: number
+        deductions:
+          type: number
+        paidAt:
+          type: string
+        paymentMethod:
+          type: string
+
+    # DASHBOARD
+    DashboardStats:
+      type: object
+      required: [vehiclesInWorkshop, monthlyRevenue, openWorkOrders, activeStaff, totalCustomers, pendingApprovals, lowStockParts]
+      properties:
+        vehiclesInWorkshop:
+          type: integer
+        monthlyRevenue:
+          type: number
+        openWorkOrders:
+          type: integer
+        activeStaff:
+          type: integer
+        totalCustomers:
+          type: integer
+        pendingApprovals:
+          type: integer
+        lowStockParts:
+          type: integer
+
+    RevenuePoint:
+      type: object
+      required: [month, revenue, cost, profit]
+      properties:
+        month:
+          type: string
+        revenue:
+          type: number
+        cost:
+          type: number
+        profit:
+          type: number
+
+    FaultTypeCount:
+      type: object
+      required: [serviceType, count]
+      properties:
+        serviceType:
+          type: string
+        count:
+          type: integer
+
+    MechanicStat:
+      type: object
+      required: [staffId, fullName, completedOrders, earnings]
+      properties:
+        staffId:
+          type: integer
+        fullName:
+          type: string
+        completedOrders:
+          type: integer
+        earnings:
+          type: number
+        averageRating:
+          type: ["number", "null"]
+
+    FinancialReport:
+      type: object
+      required: [totalRevenue, totalCost, netProfit, laborRevenue, partsRevenue, pendingInvoicesAmount, periods]
+      properties:
+        totalRevenue:
+          type: number
+        totalCost:
+          type: number
+        netProfit:
+          type: number
+        laborRevenue:
+          type: number
+        partsRevenue:
+          type: number
+        pendingInvoicesAmount:
+          type: number
+        periods:
+          type: array
+          items:
+            $ref: "#/components/schemas/RevenuePoint"
