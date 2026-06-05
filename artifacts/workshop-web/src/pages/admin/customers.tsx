@@ -4,9 +4,8 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, Search, Plus } from "lucide-react";
+import { Users, Search, Plus, ChevronRight, UserCircle2 } from "lucide-react";
 
 export default function Customers() {
   const [search, setSearch] = useState("");
@@ -14,91 +13,118 @@ export default function Customers() {
   const { data: customers, isLoading } = useListCustomers({ search, limit: 50 });
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8">
-      <div className="flex justify-between items-center">
+    <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-6 h-[calc(100vh-3.5rem)] flex flex-col">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 shrink-0">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Customers</h1>
-          <p className="text-muted-foreground mt-1">Manage workshop clients and their vehicles.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Customer Registry</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Manage workshop clients and corporate accounts.</p>
         </div>
-        <Button onClick={() => setLocation("/admin/customers/new")}>
+        <Button onClick={() => setLocation("/admin/intake")} className="font-bold tracking-wide shadow-sm">
           <Plus className="w-4 h-4 mr-2" />
-          New Customer
+          NEW CUSTOMER
         </Button>
       </div>
 
-      <div className="flex gap-4">
-        <div className="relative w-full max-w-md">
+      {/* Integrated Toolbar */}
+      <div className="bg-card border border-border rounded-t-lg p-3 flex flex-col sm:flex-row gap-3 items-center justify-between shrink-0 shadow-sm z-10 relative">
+        <div className="relative w-full sm:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
             placeholder="Search by name, phone, or ID..." 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
+            className="pl-9 bg-background h-9 text-sm focus-visible:ring-1 border-border/60 font-mono"
           />
+        </div>
+        <div className="text-xs font-semibold text-muted-foreground tracking-wider">
+           {customers ? `${customers.length} RECORDS FOUND` : '...'}
         </div>
       </div>
       
-      {isLoading ? (
-        <Skeleton className="h-[400px] w-full" />
-      ) : (
-        <div className="border rounded-md overflow-hidden bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Phone</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>City</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {customers?.map((customer) => (
-                <TableRow key={customer.id}>
-                  <TableCell className="font-medium">{customer.customerId}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className="font-medium">{customer.fullName}</span>
-                      {customer.companyName && <span className="text-xs text-muted-foreground">{customer.companyName}</span>}
-                    </div>
-                  </TableCell>
-                  <TableCell>{customer.phone}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="capitalize">
-                      {customer.customerType}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{customer.city || "-"}</TableCell>
-                  <TableCell>
-                    {customer.isActive ? (
-                      <Badge variant="default" className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border-emerald-500/20">Active</Badge>
-                    ) : (
-                      <Badge variant="secondary">Inactive</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" onClick={() => setLocation(`/admin/customers/${customer.id}`)}>
-                      View
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {(!customers || customers.length === 0) && (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center h-32 text-muted-foreground">
-                    <div className="flex flex-col items-center justify-center">
-                      <Users className="w-8 h-8 mb-2 text-muted-foreground/50" />
-                      <p>No customers found</p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      {/* Table Container */}
+      <div className="flex-1 border border-t-0 border-border rounded-b-lg bg-card overflow-hidden flex flex-col shadow-sm relative -mt-6 pt-6">
+        {isLoading ? (
+          <div className="p-4 space-y-3">
+            {[...Array(10)].map((_, i) => (
+              <Skeleton key={i} className="h-12 w-full rounded" />
+            ))}
+          </div>
+        ) : (
+          <div className="flex-1 overflow-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="text-xs text-muted-foreground uppercase tracking-wider font-semibold bg-muted/50 sticky top-0 z-10 backdrop-blur-sm border-b border-border">
+                <tr>
+                  <th className="px-4 py-3 font-medium w-32">Client ID</th>
+                  <th className="px-4 py-3 font-medium">Name & Account</th>
+                  <th className="px-4 py-3 font-medium">Contact</th>
+                  <th className="px-4 py-3 font-medium">Location</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 w-10"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {customers?.map((customer) => (
+                  <tr 
+                    key={customer.id} 
+                    onClick={() => setLocation(`/admin/customers/${customer.id}`)}
+                    className="hover:bg-muted/50 transition-colors cursor-pointer group"
+                  >
+                    <td className="px-4 py-3 font-mono font-bold text-foreground group-hover:text-primary transition-colors">
+                      {customer.customerId}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-col">
+                        <span className="font-medium">{customer.fullName}</span>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-[10px] uppercase tracking-wider font-semibold px-1.5 py-0.5 bg-secondary text-secondary-foreground rounded">
+                            {customer.customerType}
+                          </span>
+                          {customer.companyName && (
+                            <span className="text-xs text-muted-foreground truncate max-w-[150px]">
+                              {customer.companyName}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-muted-foreground">
+                      {customer.phone}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {customer.city || "—"}
+                    </td>
+                    <td className="px-4 py-3">
+                      {customer.isActive ? (
+                        <Badge variant="outline" className="text-[10px] px-2 py-0.5 uppercase tracking-wider font-bold bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800">
+                          Active
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-[10px] px-2 py-0.5 uppercase tracking-wider font-bold bg-zinc-100 text-zinc-500 border-zinc-200 dark:bg-zinc-800/50 dark:text-zinc-400 dark:border-zinc-700/50">
+                          Inactive
+                        </Badge>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <ChevronRight className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary transition-colors inline-block" />
+                    </td>
+                  </tr>
+                ))}
+                {(!customers || customers.length === 0) && (
+                  <tr>
+                    <td colSpan={6}>
+                      <div className="flex flex-col items-center justify-center p-12 text-center h-full">
+                        <Users className="w-12 h-12 text-muted-foreground/30 mb-3" />
+                        <p className="text-base font-medium text-foreground">No customers found</p>
+                        <p className="text-sm text-muted-foreground mt-1">Adjust search parameters or add a new client.</p>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

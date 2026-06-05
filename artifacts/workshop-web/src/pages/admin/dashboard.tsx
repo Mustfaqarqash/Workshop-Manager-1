@@ -17,6 +17,10 @@ import {
   ClipboardCheck,
   TrendingUp,
   AlertTriangle,
+  ChevronRight,
+  Activity,
+  ArrowUpRight,
+  ArrowDownRight
 } from "lucide-react";
 import {
   AreaChart,
@@ -36,23 +40,17 @@ import {
 import { Link } from "wouter";
 
 const STATUS_COLORS: Record<string, string> = {
-  new: "bg-gray-100 text-gray-700",
-  under_inspection: "bg-blue-100 text-blue-700",
-  awaiting_approval: "bg-amber-100 text-amber-700",
-  in_repair: "bg-indigo-100 text-indigo-700",
-  ready_for_testing: "bg-teal-100 text-teal-700",
-  ready_for_delivery: "bg-green-100 text-green-700",
-  delivered: "bg-emerald-100 text-emerald-700",
-  cancelled: "bg-red-100 text-red-700",
+  new: "bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
+  under_inspection: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
+  awaiting_approval: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800",
+  in_repair: "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800",
+  ready_for_testing: "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800",
+  ready_for_delivery: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800",
+  delivered: "bg-zinc-100 text-zinc-500 border-zinc-200 dark:bg-zinc-800/50 dark:text-zinc-400 dark:border-zinc-700/50",
+  cancelled: "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
 };
 
-const PRIORITY_COLORS: Record<string, string> = {
-  normal: "bg-gray-100 text-gray-700",
-  urgent: "bg-orange-100 text-orange-700",
-  vip: "bg-purple-100 text-purple-700",
-};
-
-const PIE_COLORS = ["#2563eb", "#16a34a", "#f59e0b", "#dc2626", "#7c3aed", "#0891b2", "#be185d"];
+const PIE_COLORS = ["#f97316", "#3b82f6", "#10b981", "#ef4444", "#8b5cf6", "#06b6d4", "#eab308"];
 
 function StatCard({
   title,
@@ -70,22 +68,27 @@ function StatCard({
   isLoading?: boolean;
 }) {
   return (
-    <Card className={alert ? "border-destructive/40 bg-destructive/5" : ""}>
-      <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-        <CardTitle className={`text-sm font-medium ${alert ? "text-destructive" : ""}`}>
+    <Card className={`relative overflow-hidden transition-all duration-200 ${alert ? "border-destructive/50 bg-destructive/5 shadow-sm shadow-destructive/10" : "hover:border-primary/30 hover:shadow-sm"}`}>
+      <div className={`absolute top-0 right-0 p-3 opacity-10 ${alert ? "text-destructive" : "text-primary"}`}>
+        <Icon className="w-16 h-16 transform rotate-12" />
+      </div>
+      <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0 relative z-10">
+        <CardTitle className={`text-xs font-semibold uppercase tracking-wider ${alert ? "text-destructive" : "text-muted-foreground"}`}>
           {title}
         </CardTitle>
-        <Icon className={`w-4 h-4 ${alert ? "text-destructive" : "text-muted-foreground"}`} />
+        <div className={`p-1.5 rounded-md ${alert ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>
+          <Icon className="w-4 h-4" />
+        </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="relative z-10">
         {isLoading ? (
           <Skeleton className="h-8 w-20" />
         ) : (
           <>
-            <div className={`text-2xl font-bold tabular-nums ${alert ? "text-destructive" : ""}`}>
+            <div className={`text-3xl font-extrabold tracking-tight font-mono ${alert ? "text-destructive" : "text-foreground"}`}>
               {value}
             </div>
-            <p className={`text-xs mt-1 ${alert ? "text-destructive/70" : "text-muted-foreground"}`}>
+            <p className={`text-xs mt-1.5 font-medium ${alert ? "text-destructive/80" : "text-muted-foreground"}`}>
               {subtitle}
             </p>
           </>
@@ -120,18 +123,21 @@ export default function AdminDashboard() {
     `SAR ${Math.round(v).toLocaleString()}`;
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-8">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Workshop Overview</h1>
-          <p className="text-muted-foreground mt-1">
-            Real-time operational metrics — {new Date().toLocaleDateString("en-GB", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
-          </p>
+          <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wider mb-2">
+            <Activity className="w-3.5 h-3.5 text-primary" />
+            <span>Systems Online</span>
+            <span className="w-1 h-1 rounded-full bg-border mx-1"></span>
+            <span>{new Date().toLocaleDateString("en-GB", { weekday: "short", year: "numeric", month: "short", day: "numeric" })}</span>
+          </div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Workshop Command Center</h1>
         </div>
         <Link href="/admin/intake">
-          <button className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:bg-primary/90 transition-colors">
-            <Wrench className="w-4 h-4" />
-            New Work Order
+          <button className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded border border-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] text-sm font-bold tracking-wide transition-all hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]">
+            <PlusIcon className="w-4 h-4" />
+            NEW INTAKE
           </button>
         </Link>
       </div>
@@ -139,7 +145,7 @@ export default function AdminDashboard() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <StatCard
-          title="Vehicles In"
+          title="Active Vehicles"
           value={stats?.vehiclesInWorkshop ?? 0}
           subtitle="Currently on premises"
           icon={Car}
@@ -154,22 +160,22 @@ export default function AdminDashboard() {
         />
         <StatCard
           title="Revenue (MTD)"
-          value={fmtSAR(stats?.monthlyRevenue ?? 0)}
-          subtitle="This month"
+          value={stats?.monthlyRevenue ? `${(stats.monthlyRevenue / 1000).toFixed(1)}k` : "0"}
+          subtitle="SAR this month"
           icon={Wallet}
           isLoading={statsLoading}
         />
         <StatCard
-          title="Total Customers"
+          title="Customers"
           value={stats?.totalCustomers ?? 0}
-          subtitle="Registered"
+          subtitle="Registered profiles"
           icon={Users}
           isLoading={statsLoading}
         />
         <StatCard
-          title="Pending Approval"
+          title="Approvals"
           value={stats?.pendingApprovals ?? 0}
-          subtitle="Waiting customer"
+          subtitle="Awaiting client OK"
           icon={ClipboardCheck}
           alert={(stats?.pendingApprovals ?? 0) > 0}
           isLoading={statsLoading}
@@ -184,162 +190,223 @@ export default function AdminDashboard() {
         />
       </div>
 
-      {/* Charts Row 1 */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-muted-foreground" />
-              Revenue vs Cost — 12 Months
-            </CardTitle>
+        {/* Charts Row 1 */}
+        <Card className="lg:col-span-2 shadow-sm">
+          <CardHeader className="border-b border-border/50 pb-4">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-primary" />
+                Financial Trajectory
+              </CardTitle>
+            </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-6">
             {revenueLoading ? (
               <Skeleton className="h-[280px] w-full" />
             ) : (
-              <ResponsiveContainer width="100%" height={280}>
-                <AreaChart data={revenueData ?? []} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-                  <defs>
-                    <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2563eb" stopOpacity={0.2} />
-                      <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="costGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#dc2626" stopOpacity={0.15} />
-                      <stop offset="95%" stopColor="#dc2626" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                  <XAxis
-                    dataKey="month"
-                    tick={{ fontSize: 11 }}
-                    tickFormatter={(v) => v.slice(5)}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 11 }}
-                    tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
-                  />
-                  <Tooltip
-                    formatter={(v: number) => fmtSAR(v)}
-                    contentStyle={{ fontSize: 12, borderRadius: 8 }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#2563eb" fill="url(#revGrad)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="cost" name="Cost" stroke="#dc2626" fill="url(#costGrad)" strokeWidth={2} />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Fault Distribution</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {!faultTypes || faultTypes.length === 0 ? (
-              <div className="h-[280px] flex items-center justify-center text-sm text-muted-foreground">
-                No fault data yet
+              <div className="h-[280px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={revenueData ?? []} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#f97316" stopOpacity={0.2} />
+                        <stop offset="95%" stopColor="#f97316" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="costGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#64748b" stopOpacity={0.15} />
+                        <stop offset="95%" stopColor="#64748b" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" opacity={0.5} />
+                    <XAxis
+                      dataKey="month"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
+                      tickFormatter={(v) => v.slice(5)}
+                      dy={10}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
+                      tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
+                      dx={-10}
+                    />
+                    <Tooltip
+                      formatter={(v: number) => [fmtSAR(v), undefined]}
+                      contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid var(--color-border)', backgroundColor: 'var(--color-card)', color: 'var(--color-foreground)' }}
+                      itemStyle={{ fontWeight: 600 }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 12, paddingTop: '20px' }} iconType="circle" />
+                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#f97316" fill="url(#revGrad)" strokeWidth={2} activeDot={{ r: 4, strokeWidth: 0, fill: '#f97316' }} />
+                    <Area type="monotone" dataKey="cost" name="Cost" stroke="#64748b" fill="url(#costGrad)" strokeWidth={2} activeDot={{ r: 4, strokeWidth: 0, fill: '#64748b' }} />
+                  </AreaChart>
+                </ResponsiveContainer>
               </div>
-            ) : (
-              <ResponsiveContainer width="100%" height={280}>
-                <PieChart>
-                  <Pie
-                    data={faultTypes.slice(0, 7)}
-                    dataKey="count"
-                    nameKey="serviceType"
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={80}
-                    label={({ serviceType, percent }) =>
-                      `${serviceType.replace(/_/g, " ")} ${(percent * 100).toFixed(0)}%`
-                    }
-                    labelLine={false}
-                  >
-                    {(faultTypes.slice(0, 7)).map((_, i) => (
-                      <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={{ fontSize: 11 }} />
-                </PieChart>
-              </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Charts Row 2 */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-sm">Mechanic Performance — Completed Orders</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {mechanicLoading ? (
-              <Skeleton className="h-[220px] w-full" />
-            ) : !mechanicData || mechanicData.length === 0 ? (
-              <div className="h-[220px] flex items-center justify-center text-sm text-muted-foreground">
-                No mechanic data yet
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={mechanicData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                  <XAxis dataKey="fullName" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} />
-                  <Bar dataKey="completedOrders" name="Completed Orders" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
             )}
           </CardContent>
         </Card>
 
         {/* Recent Work Orders */}
-        <Card>
-          <CardHeader>
+        <Card className="shadow-sm flex flex-col">
+          <CardHeader className="border-b border-border/50 pb-4">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm">Recent Orders</CardTitle>
+              <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                <ClipboardCheck className="w-4 h-4 text-primary" />
+                Active Queue
+              </CardTitle>
               <Link href="/admin/work-orders">
-                <span className="text-xs text-primary hover:underline cursor-pointer">View all</span>
+                <span className="text-xs font-semibold text-primary hover:underline cursor-pointer flex items-center">
+                  VIEW ALL <ChevronRight className="w-3 h-3 ml-0.5" />
+                </span>
               </Link>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0 flex-1 overflow-hidden flex flex-col">
             {ordersLoading ? (
-              <div className="space-y-3">
+              <div className="p-4 space-y-4">
                 {[...Array(5)].map((_, i) => (
                   <Skeleton key={i} className="h-12 w-full" />
                 ))}
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="divide-y divide-border overflow-auto">
                 {(recentOrders ?? []).slice(0, 6).map((order: any) => (
                   <Link key={order.id} href={`/admin/work-orders/${order.id}`}>
-                    <div className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50 cursor-pointer group">
-                      <div className="min-w-0">
-                        <p className="text-xs font-mono font-medium truncate">{order.orderNumber}</p>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {order.customer?.fullName ?? "—"} · {order.vehicle?.plate ?? "—"}
-                        </p>
+                    <div className="p-3.5 hover:bg-muted/50 cursor-pointer transition-colors group flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-xs font-bold text-foreground group-hover:text-primary transition-colors">{order.orderNumber}</span>
+                        <Badge
+                          className={`text-[10px] px-1.5 py-0 uppercase tracking-wider font-semibold border ${STATUS_COLORS[order.status] ?? "bg-zinc-100"}`}
+                          variant="outline"
+                        >
+                          {order.status.replace(/_/g, " ")}
+                        </Badge>
                       </div>
-                      <Badge
-                        className={`text-[10px] px-1.5 py-0.5 shrink-0 ml-2 ${STATUS_COLORS[order.status] ?? "bg-gray-100"}`}
-                        variant="outline"
-                      >
-                        {order.status.replace(/_/g, " ")}
-                      </Badge>
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <span className="font-medium truncate mr-2">{order.customer?.fullName ?? "—"}</span>
+                        <span className="shrink-0 font-mono">{order.vehicle?.plate ?? "—"}</span>
+                      </div>
                     </div>
                   </Link>
                 ))}
                 {(!recentOrders || recentOrders.length === 0) && (
-                  <p className="text-xs text-muted-foreground py-4 text-center">No recent orders</p>
+                  <div className="flex flex-col items-center justify-center p-8 text-center h-full">
+                    <ClipboardCheck className="w-8 h-8 text-muted-foreground/30 mb-2" />
+                    <p className="text-sm font-medium text-muted-foreground">No active orders</p>
+                  </div>
                 )}
               </div>
             )}
           </CardContent>
         </Card>
       </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+         {/* Fault Distribution */}
+         <Card className="shadow-sm">
+          <CardHeader className="border-b border-border/50 pb-4">
+            <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-primary" />
+              Service Distribution
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6">
+            {!faultTypes || faultTypes.length === 0 ? (
+              <div className="h-[240px] flex flex-col items-center justify-center text-sm text-muted-foreground">
+                <AlertTriangle className="w-8 h-8 text-muted-foreground/30 mb-2" />
+                No diagnostic data yet
+              </div>
+            ) : (
+              <div className="h-[240px] w-full flex items-center">
+                <div className="w-1/2 h-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={faultTypes.slice(0, 5)}
+                        dataKey="count"
+                        nameKey="serviceType"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={55}
+                        outerRadius={80}
+                        stroke="var(--color-card)"
+                        strokeWidth={2}
+                      >
+                        {(faultTypes.slice(0, 5)).map((_, i) => (
+                          <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip 
+                        contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid var(--color-border)', backgroundColor: 'var(--color-card)', color: 'var(--color-foreground)' }}
+                        itemStyle={{ fontWeight: 600 }}
+                        formatter={(val: number) => [val, 'Incidents']}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="w-1/2 pl-4 flex flex-col justify-center space-y-3">
+                  {faultTypes.slice(0, 5).map((fault, i) => (
+                    <div key={fault.serviceType} className="flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-2 truncate pr-2">
+                        <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }}></div>
+                        <span className="truncate capitalize font-medium">{fault.serviceType.replace(/_/g, " ")}</span>
+                      </div>
+                      <span className="font-mono font-bold">{fault.count}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Mechanic Performance */}
+        <Card className="shadow-sm">
+          <CardHeader className="border-b border-border/50 pb-4">
+            <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+              <Users className="w-4 h-4 text-primary" />
+              Operator Output
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6">
+            {mechanicLoading ? (
+              <Skeleton className="h-[240px] w-full" />
+            ) : !mechanicData || mechanicData.length === 0 ? (
+              <div className="h-[240px] flex flex-col items-center justify-center text-sm text-muted-foreground">
+                <Users className="w-8 h-8 text-muted-foreground/30 mb-2" />
+                No operator data yet
+              </div>
+            ) : (
+              <div className="h-[240px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={mechanicData} layout="vertical" margin={{ top: 0, right: 10, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--color-border)" opacity={0.5} />
+                    <XAxis type="number" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }} />
+                    <YAxis dataKey="fullName" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--color-foreground)', fontWeight: 500 }} width={100} />
+                    <Tooltip 
+                      contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid var(--color-border)', backgroundColor: 'var(--color-card)', color: 'var(--color-foreground)' }}
+                      cursor={{ fill: 'var(--color-muted)' }}
+                    />
+                    <Bar dataKey="completedOrders" name="Jobs Completed" fill="#f97316" radius={[0, 4, 4, 0]} barSize={20} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
+  );
+}
+
+function PlusIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 12h14" />
+      <path d="M12 5v14" />
+    </svg>
   );
 }

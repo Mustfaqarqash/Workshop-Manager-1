@@ -45,7 +45,7 @@ function ProtectedRoute({ component: Component, allowedRoles }: { component: any
         setLocation("/login");
       } else if (allowedRoles && !allowedRoles.includes(user.role)) {
         // Redirect to their respective dashboard if they try to access an unauthorized route
-        if (user.role === 'admin' || user.role === 'receptionist') {
+        if (user.role === 'admin' || (user.role as string) === 'receptionist') {
           setLocation("/admin/dashboard");
         } else {
           setLocation("/mechanic/dashboard");
@@ -145,7 +145,7 @@ function Router() {
       <Route path="/">
         {() => {
           if (!user) return <Login />;
-          if (user.role === 'admin' || user.role === 'receptionist') return <ProtectedRoute component={AdminDashboard} allowedRoles={['admin', 'receptionist']} />;
+          if (user.role === 'admin' || (user.role as string) === 'receptionist') return <ProtectedRoute component={AdminDashboard} allowedRoles={['admin', 'receptionist']} />;
           return <ProtectedRoute component={MechanicDashboard} allowedRoles={['mechanic']} />;
         }}
       </Route>

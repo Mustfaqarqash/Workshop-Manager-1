@@ -1,4 +1,4 @@
-import { useGetVehicle, useGetVehicleServiceHistory, useUpdateVehicle, useGetLatestOilChange } from "@workspace/api-client-react";
+import { useGetVehicle, useGetVehicleServiceHistory, useUpdateVehicle, useGetLatestOilChange, getGetVehicleServiceHistoryQueryKey, getGetLatestOilChangeQueryKey } from "@workspace/api-client-react";
 import { useParams, Link, useLocation } from "wouter";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -10,19 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, Car, User, ClipboardList, Droplets,
-  Edit, Save, X, Hash, Calendar, Gauge,
+  Edit, Save, X, Hash, Calendar, Gauge, Activity, Settings2, ChevronRight
 } from "lucide-react";
-
-const STATUS_COLORS: Record<string, string> = {
-  new: "bg-gray-100 text-gray-700",
-  under_inspection: "bg-blue-100 text-blue-700",
-  awaiting_approval: "bg-amber-100 text-amber-700",
-  in_repair: "bg-indigo-100 text-indigo-700",
-  ready_for_testing: "bg-teal-100 text-teal-700",
-  ready_for_delivery: "bg-green-100 text-green-700",
-  delivered: "bg-emerald-100 text-emerald-700",
-  cancelled: "bg-red-100 text-red-700",
-};
 
 export default function VehicleDetail() {
   const { id } = useParams();
@@ -39,11 +28,13 @@ export default function VehicleDetail() {
       onSuccess: (data: any) => setForm(data),
     } as any,
   });
+  
   const { data: history } = useGetVehicleServiceHistory(vehicleId, {
-    query: { enabled: !!vehicleId },
+    query: { enabled: !!vehicleId, queryKey: getGetVehicleServiceHistoryQueryKey(vehicleId) },
   });
+  
   const { data: latestOil } = useGetLatestOilChange(vehicleId, {
-    query: { enabled: !!vehicleId },
+    query: { enabled: !!vehicleId, queryKey: getGetLatestOilChangeQueryKey(vehicleId) },
   });
 
   const updateVehicle = useUpdateVehicle();
@@ -51,233 +42,291 @@ export default function VehicleDetail() {
   const handleSave = () => {
     updateVehicle.mutate({ id: vehicleId, data: form }, {
       onSuccess: () => {
-        toast({ title: "Vehicle updated" });
-        queryClient.invalidateQueries({ queryKey: ["getVehicle", vehicleId] });
+        toast({ title: "Vehicle profile updated" });
+        queryClient.invalidateQueries({ queryKey: ["getGetVehicle", vehicleId] });
         setEditing(false);
       },
-      onError: () => toast({ title: "Failed to update vehicle", variant: "destructive" }),
+      onError: () => toast({ title: "Update failed", variant: "destructive" }),
     });
   };
 
   if (isLoading) return (
-    <div className="p-6 md:p-8 max-w-5xl mx-auto space-y-6">
-      <Skeleton className="h-8 w-48" />
-      <div className="grid grid-cols-2 gap-4">
-        <Skeleton className="h-[200px]" />
-        <Skeleton className="h-[200px]" />
+    <div className="p-6 md:p-8 max-w-[1200px] mx-auto space-y-6">
+      <Skeleton className="h-12 w-64" />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Skeleton className="h-[400px] lg:col-span-2" />
+        <Skeleton className="h-[400px]" />
       </div>
     </div>
   );
 
   if (!vehicle) return (
-    <div className="p-8 text-center text-muted-foreground">Vehicle not found</div>
+    <div className="p-8 text-center flex flex-col items-center justify-center min-h-[400px]">
+      <Car className="w-12 h-12 text-muted-foreground/30 mb-4" />
+      <p className="text-lg font-medium text-foreground">Vehicle Not Found</p>
+      <Link href="/admin/vehicles">
+        <Button variant="outline" className="mt-4 font-bold tracking-wide">RETURN TO FLEET</Button>
+      </Link>
+    </div>
   );
 
-  const v = editing ? form : vehicle;
-
   return (
-    <div className="p-6 md:p-8 max-w-5xl mx-auto space-y-6">
+    <div className="p-6 md:p-8 max-w-[1200px] mx-auto space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div>
           <Link href="/admin/vehicles">
-            <Button variant="ghost" className="-ml-3 -mt-1 mb-2 text-muted-foreground">
-              <ArrowLeft className="w-4 h-4 mr-1" /> Vehicles
+            <Button variant="ghost" size="sm" className="-ml-3 mb-2 text-muted-foreground font-semibold text-xs tracking-wider">
+              <ArrowLeft className="w-4 h-4 mr-1" /> FLEET REGISTRY
             </Button>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight font-mono">{vehicle.plate}</h1>
-          <div className="flex gap-2 mt-1 flex-wrap">
-            <Badge variant="outline" className="capitalize">{vehicle.vehicleId}</Badge>
-            <Badge variant="outline" className="capitalize">{vehicle.type}</Badge>
-            <Badge variant="outline">{vehicle.year}</Badge>
-            {vehicle.color && <Badge variant="outline">{vehicle.color}</Badge>}
+          <div className="flex items-center gap-4">
+             <div className="bg-background border-2 border-border px-3 py-1 rounded-md shadow-sm">
+                <h1 className="text-3xl font-extrabold tracking-widest font-mono">{vehicle.plate}</h1>
+             </div>
+          </div>
+          <div className="flex gap-2 mt-3 font-mono text-sm items-center flex-wrap">
+            <span className="text-muted-foreground text-xs uppercase tracking-wider font-sans font-semibold">ID:</span>
+            <span className="font-bold bg-muted px-2 py-0.5 rounded border border-border/50 text-xs">{vehicle.vehicleId}</span>
+            <span className="mx-1 text-border">|</span>
+            <Badge variant="secondary" className="uppercase tracking-wider text-[10px] font-bold px-2 py-0.5 rounded-sm bg-primary/10 text-primary border-primary/20">
+               {vehicle.type}
+            </Badge>
+            {vehicle.year && (
+               <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-border/60">
+                 {vehicle.year}
+               </Badge>
+            )}
           </div>
         </div>
-        <div className="flex gap-2">
+        
+        <div className="flex gap-2 shrink-0">
           {editing ? (
             <>
-              <Button size="sm" onClick={handleSave} disabled={updateVehicle.isPending}>
-                <Save className="w-4 h-4 mr-1" />
-                {updateVehicle.isPending ? "Saving..." : "Save"}
+              <Button size="sm" variant="outline" onClick={() => { setEditing(false); setForm(vehicle); }} className="font-bold text-xs tracking-wider">
+                CANCEL
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => { setEditing(false); setForm(vehicle); }}>
-                <X className="w-4 h-4" />
+              <Button size="sm" onClick={handleSave} disabled={updateVehicle.isPending} className="font-bold text-xs tracking-wider">
+                {updateVehicle.isPending ? "SAVING..." : "SAVE SPECS"}
               </Button>
             </>
           ) : (
-            <Button size="sm" variant="outline" onClick={() => { setForm(vehicle); setEditing(true); }}>
-              <Edit className="w-4 h-4 mr-1" /> Edit
+            <Button size="sm" variant="outline" onClick={() => { setForm(vehicle); setEditing(true); }} className="font-bold text-xs tracking-wider shadow-sm">
+              <Edit className="w-3.5 h-3.5 mr-1.5" /> EDIT SPECS
             </Button>
           )}
         </div>
       </div>
 
-      {/* Vehicle Info */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Car className="w-4 h-4 text-muted-foreground" /> Vehicle Details
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {editing ? (
-              <div className="space-y-3">
-                {[
-                  { key: "plate", label: "Plate" },
-                  { key: "subModel", label: "Sub-Model" },
-                  { key: "vin", label: "VIN" },
-                  { key: "color", label: "Color" },
-                ].map(({ key, label }) => (
-                  <div key={key}>
-                    <label className="text-xs text-muted-foreground">{label}</label>
-                    <Input
-                      value={form[key] ?? ""}
-                      onChange={e => setForm((p: any) => ({ ...p, [key]: e.target.value }))}
-                      className="mt-0.5"
-                    />
-                  </div>
-                ))}
-                <div>
-                  <label className="text-xs text-muted-foreground">Type</label>
-                  <select className="mt-0.5 w-full h-9 rounded-md border px-3 text-sm bg-background" value={form.type ?? ""} onChange={e => setForm((p: any) => ({ ...p, type: e.target.value }))}>
-                    <option value="vito">Vito</option>
-                    <option value="sprinter">Sprinter</option>
-                    <option value="atego">Atego</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs text-muted-foreground">Gearbox</label>
-                  <select className="mt-0.5 w-full h-9 rounded-md border px-3 text-sm bg-background" value={form.gearboxType ?? ""} onChange={e => setForm((p: any) => ({ ...p, gearboxType: e.target.value }))}>
-                    <option value="manual">Manual</option>
-                    <option value="automatic">Automatic</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs text-muted-foreground">Current Mileage (km)</label>
-                  <Input type="number" value={form.currentMileage ?? ""} onChange={e => setForm((p: any) => ({ ...p, currentMileage: Number(e.target.value) }))} className="mt-0.5" />
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2 text-sm">
-                {[
-                  { icon: Hash, label: "VehicleID", value: vehicle.vehicleId },
-                  { icon: Car, label: "Type", value: `${vehicle.type} ${vehicle.subModel ?? ""}`.trim(), cls: "capitalize" },
-                  { icon: Calendar, label: "Year", value: vehicle.year },
-                  { icon: Gauge, label: "Mileage", value: vehicle.currentMileage ? `${vehicle.currentMileage.toLocaleString()} km` : "—" },
-                  { icon: Hash, label: "VIN", value: vehicle.vin || "—", mono: true },
-                  { icon: Hash, label: "Gearbox", value: vehicle.gearboxType ?? "—", cls: "capitalize" },
-                ].map(({ icon: Icon, label, value, cls, mono }) => (
-                  <div key={label} className="flex items-center gap-2">
-                    <Icon className="w-4 h-4 text-muted-foreground shrink-0" />
-                    <span className="text-muted-foreground w-20 shrink-0">{label}</span>
-                    <span className={`${mono ? "font-mono text-xs" : ""} ${cls ?? ""}`}>{String(value)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <div className="space-y-4">
-          {/* Owner */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <User className="w-4 h-4 text-muted-foreground" /> Owner
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {(vehicle as any).customer ? (
-                <div className="text-sm space-y-1">
-                  <p className="font-medium">{(vehicle as any).customer.fullName}</p>
-                  <p className="text-muted-foreground">{(vehicle as any).customer.phone}</p>
-                  <Link href={`/admin/customers/${(vehicle as any).customer.id}`}>
-                    <span className="text-primary text-xs hover:underline cursor-pointer">View customer profile</span>
-                  </Link>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">No owner linked</p>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Oil Change Status */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <Droplets className="w-4 h-4 text-muted-foreground" /> Oil Change Status
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {latestOil ? (
-                <div className="text-sm space-y-1">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Last Changed</span>
-                    <span>{new Date((latestOil as any).changeDate).toLocaleDateString("en-GB")}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">At Mileage</span>
-                    <span>{(latestOil as any).mileageAtChange?.toLocaleString()} km</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Next Due</span>
-                    <span className={(latestOil as any).isOverdue ? "text-red-600 font-medium" : ""}>
-                      {(latestOil as any).nextChangeMileage?.toLocaleString()} km
-                    </span>
-                  </div>
-                  {(latestOil as any).isOverdue && (
-                    <Badge variant="outline" className="bg-red-100 text-red-700 mt-1">Overdue</Badge>
-                  )}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">No oil change records</p>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-
-      {/* Service History */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm flex items-center gap-2">
-            <ClipboardList className="w-4 h-4 text-muted-foreground" /> Service History
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!history || (history as any[]).length === 0 ? (
-            <p className="text-sm text-muted-foreground">No service history</p>
-          ) : (
-            <div className="space-y-2">
-              {(history as any[]).map((wo: any) => (
-                <button
-                  key={wo.id}
-                  className="w-full text-left border rounded-md px-4 py-3 hover:bg-muted/50 hover:border-primary/30 transition-colors"
-                  onClick={() => setLocation(`/admin/work-orders/${wo.id}`)}
-                >
-                  <div className="flex justify-between items-center">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+         {/* Left Col: Specs */}
+         <div className="lg:col-span-2 space-y-6">
+            <Card className="shadow-sm border-border/60">
+              <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                  <Settings2 className="w-4 h-4 text-primary" /> Technical Specifications
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                {editing ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <p className="font-medium text-sm font-mono">{wo.orderNumber}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {new Date(wo.createdAt).toLocaleDateString("en-GB")} · {wo.serviceTypes?.join(", ") || "—"}
-                      </p>
+                      <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Plate</label>
+                      <Input value={form.plate ?? ""} onChange={e => setForm((p: any) => ({ ...p, plate: e.target.value }))} className="font-mono text-sm h-9 bg-background border-border/60" />
                     </div>
-                    <div className="text-right">
-                      <Badge variant="outline" className={`text-xs capitalize ${STATUS_COLORS[wo.status] ?? ""}`}>
-                        {wo.status?.replace(/_/g, " ")}
-                      </Badge>
-                      {wo.actualCost && (
-                        <p className="text-xs text-muted-foreground mt-1">SAR {Number(wo.actualCost).toLocaleString()}</p>
-                      )}
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Type</label>
+                      <select className="w-full h-9 rounded-md border border-border/60 px-3 text-sm font-medium bg-background" value={form.type ?? ""} onChange={e => setForm((p: any) => ({ ...p, type: e.target.value }))}>
+                        <option value="vito">Vito</option>
+                        <option value="sprinter">Sprinter</option>
+                        <option value="atego">Atego</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Sub-Model</label>
+                      <Input value={form.subModel ?? ""} onChange={e => setForm((p: any) => ({ ...p, subModel: e.target.value }))} className="text-sm h-9 bg-background border-border/60" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Year</label>
+                      <Input type="number" value={form.year ?? ""} onChange={e => setForm((p: any) => ({ ...p, year: parseInt(e.target.value) }))} className="font-mono text-sm h-9 bg-background border-border/60" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">VIN Number</label>
+                      <Input value={form.vin ?? ""} onChange={e => setForm((p: any) => ({ ...p, vin: e.target.value }))} className="font-mono text-sm uppercase h-9 bg-background border-border/60" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Current Mileage</label>
+                      <Input type="number" value={form.currentMileage ?? ""} onChange={e => setForm((p: any) => ({ ...p, currentMileage: Number(e.target.value) }))} className="font-mono text-sm h-9 bg-background border-border/60" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Color</label>
+                      <Input value={form.color ?? ""} onChange={e => setForm((p: any) => ({ ...p, color: e.target.value }))} className="text-sm h-9 bg-background border-border/60" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Gearbox</label>
+                      <select className="w-full h-9 rounded-md border border-border/60 px-3 text-sm font-medium bg-background" value={form.gearboxType ?? ""} onChange={e => setForm((p: any) => ({ ...p, gearboxType: e.target.value }))}>
+                        <option value="manual">Manual</option>
+                        <option value="automatic">Automatic</option>
+                      </select>
                     </div>
                   </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                ) : (
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                    <div className="flex flex-col">
+                       <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">Model Variant</span>
+                       <span className="font-bold text-base capitalize">{vehicle.type} {vehicle.subModel}</span>
+                    </div>
+                    <div className="flex flex-col">
+                       <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">Chassis / VIN</span>
+                       <span className="font-mono text-xs font-semibold px-2 py-1 bg-muted rounded border border-border/50 w-fit">{vehicle.vin || "NOT RECORDED"}</span>
+                    </div>
+                    <div className="flex flex-col">
+                       <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">Odometer</span>
+                       <span className="font-mono font-bold text-base">{vehicle.currentMileage ? `${vehicle.currentMileage.toLocaleString()} KM` : "—"}</span>
+                    </div>
+                    <div className="flex flex-col">
+                       <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">Transmission</span>
+                       <span className="font-medium text-sm capitalize">{vehicle.gearboxType || "—"}</span>
+                    </div>
+                    <div className="flex flex-col">
+                       <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">Color Code</span>
+                       <span className="font-medium text-sm capitalize">{vehicle.color || "—"}</span>
+                    </div>
+                    <div className="flex flex-col">
+                       <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">Registry Entry</span>
+                       <span className="font-mono text-xs text-muted-foreground">{new Date(vehicle.createdAt).toLocaleDateString("en-GB")}</span>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Service History Table */}
+            <Card className="shadow-sm border-border/60">
+              <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                  <ClipboardList className="w-4 h-4 text-primary" /> Service Log
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0 overflow-auto">
+                {!history || (history as any[]).length === 0 ? (
+                  <div className="p-8 text-center">
+                     <Activity className="w-8 h-8 mx-auto text-muted-foreground/30 mb-2" />
+                     <p className="text-sm font-medium text-muted-foreground">No service records found</p>
+                  </div>
+                ) : (
+                  <table className="w-full text-sm text-left">
+                     <thead className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold bg-background border-b border-border/50">
+                        <tr>
+                           <th className="px-4 py-2 font-medium">Order ID</th>
+                           <th className="px-4 py-2 font-medium">Date</th>
+                           <th className="px-4 py-2 font-medium">Status</th>
+                           <th className="px-4 py-2 w-10"></th>
+                        </tr>
+                     </thead>
+                     <tbody className="divide-y divide-border/40">
+                        {(history as any[]).map((wo: any) => (
+                          <tr 
+                            key={wo.id}
+                            onClick={() => setLocation(`/admin/work-orders/${wo.id}`)}
+                            className="hover:bg-muted/40 cursor-pointer group transition-colors"
+                          >
+                             <td className="px-4 py-3 font-mono font-bold text-xs group-hover:text-primary transition-colors">{wo.orderNumber}</td>
+                             <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                                {new Date(wo.createdAt).toLocaleDateString("en-GB")}
+                             </td>
+                             <td className="px-4 py-3">
+                               <Badge variant="outline" className="text-[9px] px-1.5 py-0 uppercase tracking-wider font-bold bg-background">
+                                 {wo.status?.replace(/_/g, " ")}
+                               </Badge>
+                             </td>
+                             <td className="px-4 py-3 text-right">
+                                <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/40 group-hover:text-primary transition-colors inline-block" />
+                             </td>
+                          </tr>
+                        ))}
+                     </tbody>
+                  </table>
+                )}
+              </CardContent>
+            </Card>
+         </div>
+
+         {/* Right Col: Owner & Oil */}
+         <div className="space-y-6">
+            {/* Owner Info */}
+            <Card className="shadow-sm border-border/60">
+              <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                  <User className="w-4 h-4 text-primary" /> Registered Owner
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                {(vehicle as any).customer ? (
+                  <div className="flex flex-col">
+                     <h3 className="font-extrabold text-lg tracking-tight">{(vehicle as any).customer.fullName}</h3>
+                     <span className="font-mono text-sm text-muted-foreground mt-1">{(vehicle as any).customer.phone}</span>
+                     <Link href={`/admin/customers/${(vehicle as any).customer.id}`}>
+                        <Button variant="outline" size="sm" className="mt-4 font-bold text-xs tracking-wider w-full">
+                           VIEW PROFILE
+                        </Button>
+                     </Link>
+                  </div>
+                ) : (
+                  <div className="text-center py-4 text-muted-foreground text-sm font-medium">
+                     No owner linked to this vehicle.
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Oil Change Tracker */}
+            <Card className={`shadow-sm border-border/60 relative overflow-hidden ${(latestOil as any)?.isOverdue ? 'border-destructive/40 shadow-[0_0_15px_rgba(220,38,38,0.1)]' : ''}`}>
+              {(latestOil as any)?.isOverdue && (
+                 <div className="absolute top-0 left-0 w-full h-1 bg-destructive"></div>
+              )}
+              <CardHeader className="bg-muted/10 pb-3 border-b border-border/50">
+                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                  <Droplets className={`w-4 h-4 ${(latestOil as any)?.isOverdue ? 'text-destructive' : 'text-primary'}`} /> Lube Service Tracker
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5 space-y-4">
+                {latestOil ? (
+                  <>
+                     <div className="flex items-center justify-between">
+                        <div className="flex flex-col">
+                           <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Last Service</span>
+                           <span className="font-mono font-medium text-sm">{new Date((latestOil as any).changeDate).toLocaleDateString("en-GB")}</span>
+                        </div>
+                        <div className="flex flex-col text-right">
+                           <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">At Odometer</span>
+                           <span className="font-mono font-medium text-sm">{(latestOil as any).mileageAtChange?.toLocaleString()} KM</span>
+                        </div>
+                     </div>
+                     
+                     <div className="bg-muted/50 p-3 rounded-md border border-border/50">
+                        <div className="flex items-center justify-between mb-1">
+                           <span className="text-[10px] uppercase tracking-wider font-extrabold text-foreground">Next Due</span>
+                           <span className={`font-mono font-bold text-base ${(latestOil as any).isOverdue ? 'text-destructive' : 'text-primary'}`}>
+                              {(latestOil as any).nextChangeMileage?.toLocaleString()} KM
+                           </span>
+                        </div>
+                        {(latestOil as any).isOverdue && (
+                           <div className="mt-2 text-[10px] font-bold uppercase tracking-wider text-destructive bg-destructive/10 px-2 py-1 rounded inline-block">
+                              SERVICE OVERDUE
+                           </div>
+                        )}
+                     </div>
+                  </>
+                ) : (
+                  <div className="text-center py-4 text-muted-foreground text-sm font-medium">
+                     No lube service data on file.
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+         </div>
+      </div>
     </div>
   );
 }

@@ -10,6 +10,10 @@ import {
   useAddWorkOrderPart,
   useUpdateWorkOrderStatus,
   getGetWorkOrderQueryKey,
+  useListWorkOrderParts,
+  getListInspectionsQueryKey,
+  getListPartsQueryKey,
+  getListWorkOrderPartsQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +32,9 @@ import {
   X,
   Save,
   Package,
+  ClipboardList,
+  Wrench,
+  AlertCircle
 } from "lucide-react";
 
 const CHECKLIST_ITEMS: Record<string, string[]> = {
@@ -55,17 +62,17 @@ const CHECKLIST_ITEMS: Record<string, string[]> = {
 
 type ChecklistStatus = "ok" | "attention" | "repair";
 
-const STATUS_BUTTONS: { value: ChecklistStatus; label: string; cls: string }[] = [
-  { value: "ok", label: "OK", cls: "bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200" },
-  { value: "attention", label: "!", cls: "bg-amber-100 text-amber-700 border-amber-300 hover:bg-amber-200" },
-  { value: "repair", label: "Fix", cls: "bg-red-100 text-red-700 border-red-300 hover:bg-red-200" },
+const STATUS_BUTTONS: { value: ChecklistStatus; label: string; cls: string; activeCls: string }[] = [
+  { value: "ok", label: "OK", cls: "hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 text-muted-foreground", activeCls: "bg-emerald-500 text-white border-emerald-600 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]" },
+  { value: "attention", label: "WARN", cls: "hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200 text-muted-foreground", activeCls: "bg-amber-500 text-white border-amber-600 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]" },
+  { value: "repair", label: "FAIL", cls: "hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-muted-foreground", activeCls: "bg-red-600 text-white border-red-700 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]" },
 ];
 
 const NEXT_STATUS: Record<string, { label: string; value: string }> = {
-  new: { label: "Start Inspection", value: "under_inspection" },
-  under_inspection: { label: "Send for Approval", value: "awaiting_approval" },
-  in_repair: { label: "Ready for Testing", value: "ready_for_testing" },
-  ready_for_testing: { label: "Ready for Delivery", value: "ready_for_delivery" },
+  new: { label: "BEGIN INSPECTION", value: "under_inspection" },
+  under_inspection: { label: "REQUEST APPROVAL", value: "awaiting_approval" },
+  in_repair: { label: "MARK FIXED / TEST", value: "ready_for_testing" },
+  ready_for_testing: { label: "MARK COMPLETED", value: "ready_for_delivery" },
 };
 
 export default function TaskDetail() {
@@ -82,7 +89,7 @@ export default function TaskDetail() {
 
   const { data: inspections } = useListInspections(
     { workOrderId },
-    { query: { enabled: !!workOrderId } }
+    { query: { enabled: !!workOrderId, queryKey: getListInspectionsQueryKey({ workOrderId }) } }
   );
 
   // Parts search
@@ -90,8 +97,12 @@ export default function TaskDetail() {
   const [showPartSearch, setShowPartSearch] = useState(false);
   const { data: partsResult } = useListParts(
     { search: partSearch, limit: 10 },
-    { query: { enabled: showPartSearch && partSearch.length > 1 } }
+    { query: { enabled: showPartSearch && partSearch.length > 1, queryKey: getListPartsQueryKey({ search: partSearch, limit: 10 }) } }
   );
+
+  const { data: parts } = useListWorkOrderParts(workOrderId, {
+    query: { enabled: !!workOrderId, queryKey: getListWorkOrderPartsQueryKey(workOrderId) },
+  });
 
   // Checklist state
   const vehicleType = (wo as any)?.vehicle?.type ?? "sprinter";
@@ -148,16 +159,16 @@ export default function TaskDetail() {
         );
       }
       queryClient.invalidateQueries({ queryKey: ["listInspections"] });
-      toast({ title: "Inspection saved" });
+      toast({ title: "Inspection record committed" });
     } catch {
-      toast({ title: "Failed to save inspection", variant: "destructive" });
+      toast({ title: "Failed to save record", variant: "destructive" });
     } finally {
       setSaving(false);
     }
   };
 
   const handleAddPart = (part: any) => {
-    const qty = 1;
+    const qty = 1; // Default to 1, could be enhanced with a prompt
     addPart.mutate({
       id: workOrderId,
       data: {
@@ -167,22 +178,22 @@ export default function TaskDetail() {
       } as any,
     }, {
       onSuccess: () => {
-        toast({ title: `${part.name} added to work order` });
+        toast({ title: `${part.name} assigned to task` });
         setPartSearch("");
         setShowPartSearch(false);
-        queryClient.invalidateQueries({ queryKey: ["listWorkOrderParts", workOrderId] });
+        queryClient.invalidateQueries({ queryKey: ["listWorkOrderParts"] });
       },
-      onError: () => toast({ title: "Failed to add part", variant: "destructive" }),
+      onError: () => toast({ title: "Failed to assign part", variant: "destructive" }),
     });
   };
 
   const handleStatusUpdate = (newStatus: string) => {
     updateStatus.mutate({ id: workOrderId, data: { status: newStatus as any } }, {
       onSuccess: () => {
-        toast({ title: "Status updated" });
+        toast({ title: "Workflow status advanced" });
         queryClient.invalidateQueries({ queryKey: getGetWorkOrderQueryKey(workOrderId) });
       },
-      onError: () => toast({ title: "Failed to update status", variant: "destructive" }),
+      onError: () => toast({ title: "Failed to advance status", variant: "destructive" }),
     });
   };
 
@@ -191,281 +202,315 @@ export default function TaskDetail() {
   const attentionItems = Object.values(checklist).filter(v => v === "attention").length;
 
   if (isLoading) return (
-    <div className="p-6 md:p-8 max-w-4xl mx-auto space-y-6">
-      <Skeleton className="h-8 w-48" />
-      <Skeleton className="h-[200px] w-full" />
+    <div className="p-6 md:p-8 max-w-[1200px] mx-auto space-y-6">
+      <Skeleton className="h-12 w-64" />
+      <Skeleton className="h-[120px] w-full" />
       <Skeleton className="h-[400px] w-full" />
     </div>
   );
 
   if (!wo) return (
-    <div className="p-8 text-center text-muted-foreground">
-      Task not found.{" "}
-      <Link href="/mechanic/dashboard"><span className="text-primary hover:underline cursor-pointer">Back to dashboard</span></Link>
+    <div className="p-8 text-center flex flex-col items-center justify-center min-h-[400px]">
+      <Wrench className="w-12 h-12 text-muted-foreground/30 mb-4" />
+      <p className="text-lg font-medium text-foreground">Task Segment Not Found</p>
+      <Link href="/mechanic/dashboard">
+        <Button variant="outline" className="mt-4 font-bold tracking-wide">RETURN TO WORKSPACE</Button>
+      </Link>
     </div>
   );
 
   const nextStep = NEXT_STATUS[wo.status as string];
+  const isUrgent = wo.priority === 'urgent' || wo.priority === 'vip';
 
   return (
-    <div className="p-6 md:p-8 max-w-4xl mx-auto space-y-6">
+    <div className="p-6 md:p-8 max-w-[1200px] mx-auto space-y-6 pb-24">
       {/* Header */}
-      <div>
-        <Link href="/mechanic/dashboard">
-          <Button variant="ghost" className="-ml-3 -mt-1 mb-2 text-muted-foreground">
-            <ArrowLeft className="w-4 h-4 mr-1" /> Dashboard
-          </Button>
-        </Link>
-        <div className="flex items-start justify-between flex-wrap gap-3">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight font-mono">{wo.orderNumber}</h1>
-            <div className="flex gap-2 mt-1 flex-wrap">
-              <Badge variant="outline" className="capitalize">{wo.status?.replace(/_/g, " ")}</Badge>
-              <Badge variant="outline" className="capitalize">{(wo as any).vehicle?.type}</Badge>
-              <Badge variant="outline">{(wo as any).vehicle?.plate}</Badge>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Button onClick={handleSaveInspection} disabled={saving} size="sm">
-              <Save className="w-4 h-4 mr-1" />
-              {saving ? "Saving..." : "Save Inspection"}
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+        <div>
+          <Link href="/mechanic/dashboard">
+            <Button variant="ghost" size="sm" className="-ml-3 mb-2 text-muted-foreground font-semibold text-xs tracking-wider">
+              <ArrowLeft className="w-4 h-4 mr-1" /> MY TASKS
             </Button>
-            {nextStep && (
-              <Button
-                onClick={() => handleStatusUpdate(nextStep.value)}
-                disabled={updateStatus.isPending}
-                size="sm"
-                variant="outline"
-              >
-                <Check className="w-4 h-4 mr-1" />
-                {nextStep.label}
-              </Button>
-            )}
+          </Link>
+          <div className="flex items-center gap-3">
+             <h1 className="text-4xl font-extrabold tracking-tight font-mono">{wo.orderNumber}</h1>
+             {isUrgent && <AlertTriangle className="w-6 h-6 text-amber-500" />}
+          </div>
+          <div className="flex gap-2 mt-3 flex-wrap items-center">
+            <Badge variant="outline" className="text-xs px-2.5 py-0.5 uppercase tracking-wider font-bold bg-background shadow-sm border-border/60">
+              {wo.status?.replace(/_/g, " ")}
+            </Badge>
+            <Badge variant="secondary" className="text-xs px-2.5 py-0.5 uppercase tracking-wider font-bold">
+              {(wo as any).vehicle?.type}
+            </Badge>
+            <span className="font-mono text-sm font-bold bg-muted px-2 py-0.5 rounded border border-border/50">{(wo as any).vehicle?.plate}</span>
           </div>
         </div>
-      </div>
 
-      {/* Vehicle + Complaint */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Car className="w-4 h-4 text-muted-foreground" /> Vehicle
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm space-y-1">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Plate</span>
-              <span className="font-medium">{(wo as any).vehicle?.plate}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Model</span>
-              <span className="capitalize">{(wo as any).vehicle?.type} {(wo as any).vehicle?.subModel}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Year</span>
-              <span>{(wo as any).vehicle?.year}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Mileage</span>
-              <span>{(wo as any).vehicle?.currentMileage?.toLocaleString() ?? "—"} km</span>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Customer Complaint</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {wo.customerComplaint || "No complaint recorded"}
-            </p>
-            {wo.receptionNotes && (
-              <div className="mt-3 border-t pt-3">
-                <p className="text-xs text-muted-foreground mb-1">Reception Notes</p>
-                <p className="text-sm text-muted-foreground leading-relaxed">{wo.receptionNotes}</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Inspection Checklist */}
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <CardTitle className="text-sm">
-              Inspection Checklist — {vehicleType.charAt(0).toUpperCase() + vehicleType.slice(1)}
-            </CardTitle>
-            <div className="flex gap-2 text-xs">
-              <span className="text-muted-foreground">{completedItems}/{checklistItems.length} checked</span>
-              {repairItems > 0 && (
-                <span className="text-red-600 font-medium">{repairItems} repairs needed</span>
-              )}
-              {attentionItems > 0 && (
-                <span className="text-amber-600 font-medium">{attentionItems} attention</span>
-              )}
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {checklistItems.map(item => {
-              const status = checklist[item];
-              return (
-                <div key={item} className={`flex items-center justify-between px-3 py-2 rounded-md border transition-colors ${
-                  status === "ok" ? "border-emerald-200 bg-emerald-50" :
-                  status === "attention" ? "border-amber-200 bg-amber-50" :
-                  status === "repair" ? "border-red-200 bg-red-50" :
-                  "border-border"
-                }`}>
-                  <span className={`text-xs font-medium capitalize ${
-                    status === "ok" ? "text-emerald-700" :
-                    status === "attention" ? "text-amber-700" :
-                    status === "repair" ? "text-red-700" :
-                    "text-foreground"
-                  }`}>
-                    {item.replace(/_/g, " ")}
-                  </span>
-                  <div className="flex gap-1 shrink-0">
-                    {STATUS_BUTTONS.map(btn => (
-                      <button
-                        key={btn.value}
-                        onClick={() => handleChecklistToggle(item, btn.value)}
-                        className={`text-[10px] px-1.5 py-0.5 rounded border font-medium transition-colors ${
-                          status === btn.value
-                            ? btn.cls
-                            : "border-border text-muted-foreground hover:bg-muted"
-                        }`}
-                      >
-                        {btn.label}
-                      </button>
-                    ))}
-                    {status && (
-                      <button
-                        onClick={() => setChecklist(prev => { const n = { ...prev }; delete n[item]; return n; })}
-                        className="text-muted-foreground hover:text-foreground ml-0.5"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Notes */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Diagnosis Notes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <textarea
-              className="w-full min-h-[100px] text-sm bg-background border rounded-md px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-ring"
-              placeholder="What did you find during inspection?"
-              value={diagnosisNotes}
-              onChange={e => setDiagnosisNotes(e.target.value)}
-            />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Repair Notes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <textarea
-              className="w-full min-h-[100px] text-sm bg-background border rounded-md px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-ring"
-              placeholder="Work performed, parts replaced..."
-              value={repairNotes}
-              onChange={e => setRepairNotes(e.target.value)}
-            />
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Parts */}
-      <Card>
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Package className="w-4 h-4 text-muted-foreground" /> Parts Used
-            </CardTitle>
-            <Button size="sm" variant="outline" onClick={() => setShowPartSearch(!showPartSearch)}>
-              <Plus className="w-4 h-4 mr-1" /> Add Part
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {showPartSearch && (
-            <div className="space-y-2">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  className="pl-9"
-                  placeholder="Search parts by name or number..."
-                  value={partSearch}
-                  onChange={e => setPartSearch(e.target.value)}
-                  autoFocus
-                />
-              </div>
-              {partSearch.length > 1 && (
-                <div className="border rounded-md overflow-hidden">
-                  {partsResult?.slice(0, 6).map((part: any) => (
-                    <button
-                      key={part.id}
-                      className="w-full text-left px-4 py-2 hover:bg-muted/50 border-b last:border-0 transition-colors"
-                      onClick={() => handleAddPart(part)}
-                    >
-                      <div className="flex justify-between items-center">
-                        <div>
-                          <p className="text-sm font-medium">{part.name}</p>
-                          <p className="text-xs text-muted-foreground">{part.partNumber} · {part.brand}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-sm font-medium">SAR {Number(part.sellPrice).toLocaleString()}</p>
-                          <p className={`text-xs ${part.isLowStock ? "text-red-600" : "text-muted-foreground"}`}>
-                            {part.isLowStock ? (
-                              <><AlertTriangle className="w-3 h-3 inline" /> {part.quantityInStock} left</>
-                            ) : `${part.quantityInStock} in stock`}
-                          </p>
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                  {partsResult?.length === 0 && (
-                    <p className="px-4 py-3 text-sm text-muted-foreground">No parts found</p>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-          <p className="text-xs text-muted-foreground">
-            Parts added here are deducted from inventory and recorded against this work order.
-          </p>
-        </CardContent>
-      </Card>
-
-      {/* Save bar */}
-      <div className="flex justify-between items-center border-t pt-4">
-        <p className="text-sm text-muted-foreground">
-          {existingInspection ? "Last saved — update and save to persist changes" : "Not yet saved"}
-        </p>
-        <div className="flex gap-2">
-          <Button onClick={handleSaveInspection} disabled={saving}>
-            <Save className="w-4 h-4 mr-1" />
-            {saving ? "Saving..." : "Save Inspection"}
+        <div className="flex gap-2 shrink-0 bg-card p-2 rounded-lg border border-border/60 shadow-sm">
+          <Button onClick={handleSaveInspection} disabled={saving} variant="outline" className="font-bold text-xs tracking-wider shadow-sm">
+            <Save className="w-3.5 h-3.5 mr-1.5" />
+            {saving ? "SAVING..." : "SAVE DRAFT"}
           </Button>
           {nextStep && (
-            <Button onClick={() => handleStatusUpdate(nextStep.value)} disabled={updateStatus.isPending} variant="outline">
+            <Button
+              onClick={() => handleStatusUpdate(nextStep.value)}
+              disabled={updateStatus.isPending}
+              className="font-bold text-xs tracking-wider shadow-sm"
+            >
+              <Check className="w-3.5 h-3.5 mr-1.5" />
               {nextStep.label}
             </Button>
           )}
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+         {/* Left Col: Context & Notes */}
+         <div className="space-y-6">
+            <Card className="shadow-sm border-border/60">
+              <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                  <ClipboardList className="w-4 h-4 text-primary" /> Task Context
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-4 space-y-5">
+                <div className="flex flex-col">
+                   <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">Client Complaint</span>
+                   <div className="bg-muted/30 p-3 rounded-md border border-border/50 text-sm leading-relaxed text-foreground font-medium">
+                      {wo.customerComplaint || <span className="text-muted-foreground italic font-normal">No specific complaint recorded.</span>}
+                   </div>
+                </div>
+                
+                {wo.serviceTypes && (wo.serviceTypes as string[]).length > 0 && (
+                   <div className="border-t border-border/50 pt-4">
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-2 block">Authorized Services</span>
+                      <div className="flex flex-wrap gap-1.5">
+                         {(wo.serviceTypes as string[]).map(s => (
+                           <Badge key={s} variant="secondary" className="uppercase font-bold tracking-wider text-[10px]">
+                             {s.replace(/_/g, " ")}
+                           </Badge>
+                         ))}
+                      </div>
+                   </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-sm border-border/60">
+              <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                  <Wrench className="w-4 h-4 text-primary" /> Technical Notes
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-4 space-y-4">
+                <div className="flex flex-col">
+                   <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5 flex justify-between">
+                      Diagnostics
+                      {diagnosisNotes.length > 0 && <Check className="w-3 h-3 text-emerald-500" />}
+                   </label>
+                   <textarea
+                     className="w-full min-h-[120px] text-sm bg-background border border-border/60 rounded-md p-3 resize-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary shadow-sm"
+                     placeholder="Record scan results, physical observations, etc..."
+                     value={diagnosisNotes}
+                     onChange={e => setDiagnosisNotes(e.target.value)}
+                   />
+                </div>
+                <div className="flex flex-col">
+                   <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5 flex justify-between">
+                      Repair Execution
+                      {repairNotes.length > 0 && <Check className="w-3 h-3 text-emerald-500" />}
+                   </label>
+                   <textarea
+                     className="w-full min-h-[120px] text-sm bg-background border border-border/60 rounded-md p-3 resize-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary shadow-sm"
+                     placeholder="Detail work performed, torque specs used, etc..."
+                     value={repairNotes}
+                     onChange={e => setRepairNotes(e.target.value)}
+                   />
+                </div>
+              </CardContent>
+            </Card>
+         </div>
+
+         {/* Right Col: Inspection & Parts */}
+         <div className="lg:col-span-2 space-y-6">
+            
+            {/* Structured Checklist */}
+            <Card className="shadow-sm border-border/60">
+              <CardHeader className="bg-muted/30 pb-3 border-b border-border/50 flex flex-row items-center justify-between">
+                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-primary" /> Multipoint Inspection
+                </CardTitle>
+                <div className="flex gap-2.5 text-[10px] font-mono tracking-widest font-bold">
+                  <span className="text-muted-foreground">{completedItems}/{checklistItems.length} CHK</span>
+                  {repairItems > 0 && <span className="text-red-500">{repairItems} FAIL</span>}
+                  {attentionItems > 0 && <span className="text-amber-500">{attentionItems} WARN</span>}
+                </div>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border/50">
+                   <div className="divide-y divide-border/50">
+                      {checklistItems.slice(0, Math.ceil(checklistItems.length / 2)).map(item => {
+                        const status = checklist[item];
+                        return (
+                           <div key={item} className={`flex items-center justify-between p-3 transition-colors ${
+                             status === "ok" ? "bg-emerald-50/50" :
+                             status === "attention" ? "bg-amber-50/50" :
+                             status === "repair" ? "bg-red-50/50" :
+                             "hover:bg-muted/20"
+                           }`}>
+                             <span className="text-xs font-bold uppercase tracking-wider text-foreground">
+                               {item.replace(/_/g, " ")}
+                             </span>
+                             <div className="flex gap-1 bg-muted/50 p-1 rounded border border-border/50">
+                               {STATUS_BUTTONS.map(btn => {
+                                  const isActive = status === btn.value;
+                                  return (
+                                     <button
+                                       key={btn.value}
+                                       onClick={() => handleChecklistToggle(item, btn.value)}
+                                       className={`text-[9px] px-2 py-1 rounded-sm font-extrabold uppercase tracking-widest transition-all ${
+                                         isActive ? btn.activeCls : btn.cls
+                                       }`}
+                                     >
+                                       {btn.label}
+                                     </button>
+                                  );
+                               })}
+                             </div>
+                           </div>
+                        );
+                      })}
+                   </div>
+                   <div className="divide-y divide-border/50">
+                      {checklistItems.slice(Math.ceil(checklistItems.length / 2)).map(item => {
+                        const status = checklist[item];
+                        return (
+                           <div key={item} className={`flex items-center justify-between p-3 transition-colors ${
+                             status === "ok" ? "bg-emerald-50/50" :
+                             status === "attention" ? "bg-amber-50/50" :
+                             status === "repair" ? "bg-red-50/50" :
+                             "hover:bg-muted/20"
+                           }`}>
+                             <span className="text-xs font-bold uppercase tracking-wider text-foreground">
+                               {item.replace(/_/g, " ")}
+                             </span>
+                             <div className="flex gap-1 bg-muted/50 p-1 rounded border border-border/50">
+                               {STATUS_BUTTONS.map(btn => {
+                                  const isActive = status === btn.value;
+                                  return (
+                                     <button
+                                       key={btn.value}
+                                       onClick={() => handleChecklistToggle(item, btn.value)}
+                                       className={`text-[9px] px-2 py-1 rounded-sm font-extrabold uppercase tracking-widest transition-all ${
+                                         isActive ? btn.activeCls : btn.cls
+                                       }`}
+                                     >
+                                       {btn.label}
+                                     </button>
+                                  );
+                               })}
+                             </div>
+                           </div>
+                        );
+                      })}
+                   </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Parts Tool */}
+            <Card className="shadow-sm border-border/60">
+              <CardHeader className="bg-muted/30 pb-3 border-b border-border/50 flex flex-row items-center justify-between">
+                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                  <Package className="w-4 h-4 text-primary" /> Parts Requisition
+                </CardTitle>
+                <Button size="sm" variant="ghost" className="h-7 text-[10px] font-bold tracking-wider px-2" onClick={() => setShowPartSearch(!showPartSearch)}>
+                  <Plus className="w-3 h-3 mr-1" /> REQUISITION PART
+                </Button>
+              </CardHeader>
+              <CardContent className="p-0">
+                {showPartSearch && (
+                  <div className="p-4 bg-muted/20 border-b border-border/50">
+                    <div className="relative shadow-sm">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        className="pl-9 h-10 bg-background border-border/60 font-mono text-sm uppercase placeholder:normal-case focus-visible:ring-primary"
+                        placeholder="Scan or enter part code..."
+                        value={partSearch}
+                        onChange={e => setPartSearch(e.target.value)}
+                        autoFocus
+                      />
+                    </div>
+                    {partSearch.length > 1 && (
+                      <div className="mt-2 border rounded-md overflow-hidden bg-background shadow-md">
+                        {partsResult?.slice(0, 5).map((part: any) => (
+                          <div
+                            key={part.id}
+                            className="w-full flex items-center justify-between px-4 py-3 hover:bg-muted/50 border-b border-border/50 last:border-0 transition-colors"
+                          >
+                            <div className="flex flex-col">
+                              <span className="font-bold text-sm text-foreground">{part.name}</span>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                 <span className="text-[10px] font-mono tracking-widest text-muted-foreground bg-muted px-1.5 rounded">{part.partNumber}</span>
+                                 <span className="text-[10px] uppercase font-bold text-muted-foreground">{part.brand}</span>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                              <div className="flex flex-col items-end">
+                                 <span className={`font-mono font-bold text-xs ${part.isLowStock ? 'text-destructive' : 'text-foreground'}`}>
+                                    {part.quantityInStock} IN STOCK
+                                 </span>
+                                 {part.isLowStock && <span className="text-[9px] uppercase font-bold text-destructive">Low Level</span>}
+                              </div>
+                              <Button size="sm" onClick={() => handleAddPart(part)} disabled={part.quantityInStock <= 0} className="font-bold text-[10px] tracking-wider h-7 px-3">
+                                 ADD
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                        {partsResult?.length === 0 && (
+                          <p className="px-4 py-4 text-center text-sm font-medium text-muted-foreground">No matching inventory records.</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+                
+                {parts && (parts as any[]).length > 0 ? (
+                  <table className="w-full text-sm text-left">
+                     <thead className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold bg-background border-b border-border/50">
+                        <tr>
+                           <th className="px-4 py-2 w-16 text-center">QTY</th>
+                           <th className="px-4 py-2 border-l border-border/30">Component Ref</th>
+                        </tr>
+                     </thead>
+                     <tbody className="divide-y divide-border/40 font-mono text-xs">
+                        {(parts as any[]).map((p: any) => (
+                           <tr key={p.id} className="hover:bg-muted/20">
+                              <td className="px-4 py-3 text-center font-bold text-sm bg-muted/20">{p.quantity}</td>
+                              <td className="px-4 py-3 border-l border-border/30">
+                                 <div className="flex items-center justify-between font-sans">
+                                    <div className="flex flex-col">
+                                       <span className="font-bold text-sm text-foreground">{p.part?.name ?? "—"}</span>
+                                       <span className="text-[10px] text-muted-foreground font-mono mt-0.5">{p.part?.partNumber}</span>
+                                    </div>
+                                    <Badge variant="outline" className="text-[9px] bg-background">ASSIGNED</Badge>
+                                 </div>
+                              </td>
+                           </tr>
+                        ))}
+                     </tbody>
+                  </table>
+                ) : (
+                  <div className="p-8 text-center text-muted-foreground">
+                     <Package className="w-8 h-8 mx-auto opacity-30 mb-2" />
+                     <p className="text-sm font-medium">No parts requisitioned yet.</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+         </div>
       </div>
     </div>
   );

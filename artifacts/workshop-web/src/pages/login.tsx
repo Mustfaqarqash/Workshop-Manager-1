@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Wrench } from "lucide-react";
+import { Wrench, Gauge, LockKeyhole } from "lucide-react";
 import { LoginInputRole } from "@workspace/api-client-react/api.schemas";
 
 export default function Login() {
@@ -39,7 +39,7 @@ export default function Login() {
     }, {
       onSuccess: (data) => {
         login(data.user, data.token);
-        if (data.user.role === 'admin' || data.user.role === 'receptionist') {
+        if (data.user.role === 'admin' || (data.user.role as string) === 'receptionist') {
           setLocation("/admin/dashboard");
         } else {
           setLocation("/mechanic/dashboard");
@@ -47,8 +47,8 @@ export default function Login() {
       },
       onError: (error: any) => {
         toast({
-          title: "Login Failed",
-          description: error.message || "Invalid credentials",
+          title: "Access Denied",
+          description: error.message || "Invalid credentials for the selected role.",
           variant: "destructive"
         });
       }
@@ -56,71 +56,147 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md bg-card p-8 rounded-xl shadow-lg border border-border">
+    <div className="min-h-screen flex items-center justify-center bg-[#F9FAFB] dark:bg-[#0A0A0A] p-4 relative overflow-hidden">
+      {/* Background elements for industrial vibe */}
+      <div className="absolute inset-0 pointer-events-none opacity-[0.02] dark:opacity-[0.04]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E")' }}></div>
+      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-primary/80 to-primary"></div>
+      
+      {/* Decorative grid */}
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_50%_50%_at_50%_50%,#000_30%,transparent_100%)] pointer-events-none opacity-50 dark:opacity-20"></div>
+
+      <div className="w-full max-w-sm relative z-10">
         <div className="flex flex-col items-center mb-8">
-          <div className="w-12 h-12 bg-primary rounded-lg flex items-center justify-center mb-4">
-            <Wrench className="text-primary-foreground w-6 h-6" />
+          <div className="w-14 h-14 bg-sidebar rounded-lg flex items-center justify-center mb-5 shadow-xl border border-border shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)] relative">
+            <div className="absolute inset-0 rounded-lg overflow-hidden">
+               <div className="w-full h-full bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.05)_50%,transparent_75%)] bg-[length:250%_250%,100%_100%]"></div>
+            </div>
+            <Wrench className="text-primary w-7 h-7 relative z-10" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">WorkshopOS</h1>
-          <p className="text-sm text-muted-foreground mt-1">Authorized Personnel Only</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
+            WorkshopOS
+          </h1>
+          <div className="flex items-center gap-2 mt-2 px-3 py-1 bg-muted rounded-full border border-border/50 shadow-sm">
+            <LockKeyhole className="w-3.5 h-3.5 text-muted-foreground" />
+            <p className="text-[11px] font-mono text-muted-foreground uppercase tracking-widest font-semibold">Authorized Access Only</p>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="identifier">Username or Phone</Label>
-            <Input 
-              id="identifier" 
-              placeholder="Enter your username" 
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              className="w-full"
-            />
-          </div>
+        <div className="bg-card p-8 rounded-xl shadow-2xl border border-border/60 relative overflow-hidden backdrop-blur-xl">
+          <div className="absolute top-0 left-0 w-full h-1 bg-primary/20"></div>
           
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input 
-              id="password" 
-              type="password" 
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label>Role</Label>
-            <div className="grid grid-cols-2 gap-2">
-              <Button 
-                type="button" 
-                variant={role === "admin" ? "default" : "outline"}
-                onClick={() => setRole("admin")}
-                className="w-full"
-              >
-                Admin / Recep.
-              </Button>
-              <Button 
-                type="button" 
-                variant={role === "mechanic" ? "default" : "outline"}
-                onClick={() => setRole("mechanic")}
-                className="w-full"
-              >
-                Mechanic
-              </Button>
+          <form onSubmit={handleSubmit} className="space-y-5 relative z-10">
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="identifier" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Operator ID</Label>
+                <div className="relative">
+                  <Input 
+                    id="identifier" 
+                    placeholder="Username or Phone" 
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    className="w-full pl-10 h-11 bg-background border-border/60 focus-visible:ring-1 shadow-sm font-mono text-sm transition-all"
+                  />
+                  <UserIcon className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                </div>
+              </div>
+              
+              <div className="space-y-1.5">
+                <Label htmlFor="password" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Passcode</Label>
+                <div className="relative">
+                  <Input 
+                    id="password" 
+                    type="password" 
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full pl-10 h-11 bg-background border-border/60 focus-visible:ring-1 shadow-sm font-mono text-sm transition-all tracking-widest"
+                  />
+                  <KeyRoundIcon className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                </div>
+              </div>
             </div>
-          </div>
 
-          <Button 
-            type="submit" 
-            className="w-full" 
-            disabled={loginMutation.isPending}
-          >
-            {loginMutation.isPending ? "Authenticating..." : "Sign In"}
-          </Button>
-        </form>
+            <div className="space-y-2 pt-2">
+              <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Clearance Level</Label>
+              <div className="grid grid-cols-2 gap-2 bg-muted/50 p-1 rounded-lg border border-border/50">
+                <button 
+                  type="button" 
+                  onClick={() => setRole("admin")}
+                  className={`flex flex-col items-center justify-center py-2.5 px-3 rounded-md transition-all text-xs font-medium ${role === "admin" ? "bg-background shadow-sm border border-border text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-background/50"}`}
+                >
+                  <Gauge className="w-4 h-4 mb-1" />
+                  Admin
+                </button>
+                <button 
+                  type="button" 
+                  onClick={() => setRole("mechanic")}
+                  className={`flex flex-col items-center justify-center py-2.5 px-3 rounded-md transition-all text-xs font-medium ${role === "mechanic" ? "bg-background shadow-sm border border-border text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-background/50"}`}
+                >
+                  <Wrench className="w-4 h-4 mb-1" />
+                  Mechanic
+                </button>
+              </div>
+            </div>
+
+            <Button 
+              type="submit" 
+              className="w-full h-11 text-sm font-bold shadow-md hover:shadow-lg transition-all" 
+              disabled={loginMutation.isPending}
+            >
+              {loginMutation.isPending ? (
+                <span className="flex items-center gap-2">
+                  <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin"></div>
+                  AUTHENTICATING...
+                </span>
+              ) : "ENGAGE SYSTEM"}
+            </Button>
+          </form>
+        </div>
+        
+        <div className="mt-8 text-center">
+           <p className="text-[10px] font-mono text-muted-foreground/60 uppercase tracking-widest">System Build 2.4.1 · Merc-Benz Standard</p>
+        </div>
       </div>
     </div>
+  );
+}
+
+function UserIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      {...props}
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
+  );
+}
+
+function KeyRoundIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      {...props}
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z" />
+      <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+    </svg>
   );
 }

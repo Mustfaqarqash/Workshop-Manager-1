@@ -8,6 +8,7 @@ import {
   useListInspections,
   getGetWorkOrderQueryKey,
   getListWorkOrderPartsQueryKey,
+  getListInspectionsQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +26,9 @@ import {
   Clock,
   Tag,
   Package,
+  ArrowRight,
+  ClipboardCheck,
+  AlertTriangle
 } from "lucide-react";
 
 const STATUS_FLOW = [
@@ -44,20 +48,20 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  new: "bg-gray-100 text-gray-700 border-gray-200",
-  under_inspection: "bg-blue-100 text-blue-700 border-blue-200",
-  awaiting_approval: "bg-amber-100 text-amber-700 border-amber-200",
-  in_repair: "bg-indigo-100 text-indigo-700 border-indigo-200",
-  ready_for_testing: "bg-teal-100 text-teal-700 border-teal-200",
-  ready_for_delivery: "bg-green-100 text-green-700 border-green-200",
-  delivered: "bg-emerald-100 text-emerald-700 border-emerald-200",
-  cancelled: "bg-red-100 text-red-700 border-red-200",
+  new: "bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
+  under_inspection: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
+  awaiting_approval: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800",
+  in_repair: "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800",
+  ready_for_testing: "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800",
+  ready_for_delivery: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800",
+  delivered: "bg-zinc-100 text-zinc-500 border-zinc-200 dark:bg-zinc-800/50 dark:text-zinc-400 dark:border-zinc-700/50",
+  cancelled: "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
 };
 
 const PRIORITY_COLORS: Record<string, string> = {
-  normal: "bg-gray-100 text-gray-700",
-  urgent: "bg-orange-100 text-orange-700",
-  vip: "bg-purple-100 text-purple-700",
+  normal: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
+  urgent: "bg-amber-500 text-white dark:bg-amber-600 border-none",
+  vip: "bg-purple-600 text-white dark:bg-purple-600 border-none",
 };
 
 const NEXT_STATUS: Record<string, string> = {
@@ -73,8 +77,8 @@ const NEXT_STATUS_LABEL: Record<string, string> = {
   new: "Start Inspection",
   under_inspection: "Send for Approval",
   awaiting_approval: "Begin Repair",
-  in_repair: "Mark Ready for Testing",
-  ready_for_testing: "Mark Ready for Delivery",
+  in_repair: "Ready for Testing",
+  ready_for_testing: "Ready for Delivery",
   ready_for_delivery: "Mark Delivered",
 };
 
@@ -92,7 +96,7 @@ export default function WorkOrderDetail() {
   });
   const { data: inspections } = useListInspections(
     { workOrderId },
-    { query: { enabled: !!workOrderId } }
+    { query: { enabled: !!workOrderId, queryKey: getListInspectionsQueryKey({ workOrderId }) } }
   );
 
   const updateStatus = useUpdateWorkOrderStatus();
@@ -108,7 +112,7 @@ export default function WorkOrderDetail() {
     const next = NEXT_STATUS[wo.status];
     if (!next) return;
     updateStatus.mutate({ id: workOrderId, data: { status: next as any } }, {
-      onSuccess: () => { toast({ title: `Status updated to ${STATUS_LABELS[next]}` }); invalidate(); },
+      onSuccess: () => { toast({ title: `Status advanced to ${STATUS_LABELS[next]}` }); invalidate(); },
       onError: () => toast({ title: "Failed to update status", variant: "destructive" }),
     });
   };
@@ -131,21 +135,22 @@ export default function WorkOrderDetail() {
   };
 
   if (isLoading) return (
-    <div className="p-6 md:p-8 max-w-5xl mx-auto space-y-6">
+    <div className="p-6 md:p-8 max-w-[1200px] mx-auto space-y-6">
       <Skeleton className="h-8 w-48" />
-      <Skeleton className="h-[200px] w-full" />
+      <Skeleton className="h-[120px] w-full" />
       <div className="grid grid-cols-2 gap-6">
-        <Skeleton className="h-[160px]" />
-        <Skeleton className="h-[160px]" />
+        <Skeleton className="h-[200px]" />
+        <Skeleton className="h-[200px]" />
       </div>
     </div>
   );
 
   if (!wo) return (
-    <div className="p-8 text-center">
-      <p className="text-muted-foreground">Work order not found</p>
+    <div className="p-8 text-center flex flex-col items-center justify-center min-h-[400px]">
+      <Wrench className="w-12 h-12 text-muted-foreground/30 mb-4" />
+      <p className="text-lg font-medium text-foreground">Order Not Found</p>
       <Link href="/admin/work-orders">
-        <Button variant="outline" className="mt-4">Back to list</Button>
+        <Button variant="outline" className="mt-4 font-bold tracking-wide">RETURN TO LIST</Button>
       </Link>
     </div>
   );
@@ -158,339 +163,363 @@ export default function WorkOrderDetail() {
   const inspection = (inspections as any[])?.[0];
 
   return (
-    <div className="p-6 md:p-8 max-w-5xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
+    <div className="p-6 md:p-8 max-w-[1200px] mx-auto space-y-6 pb-24">
+      {/* Header Area */}
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div>
           <Link href="/admin/work-orders">
-            <Button variant="ghost" className="-ml-3 -mt-1 mb-2 text-muted-foreground">
-              <ArrowLeft className="w-4 h-4 mr-1" /> Work Orders
+            <Button variant="ghost" size="sm" className="-ml-3 mb-2 text-muted-foreground font-semibold text-xs tracking-wider">
+              <ArrowLeft className="w-4 h-4 mr-1" /> BACK TO ORDERS
             </Button>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight font-mono">{wo.orderNumber}</h1>
-          <div className="flex gap-2 mt-2 flex-wrap">
-            <Badge className={STATUS_COLORS[wo.status]} variant="outline">
-              {STATUS_LABELS[wo.status] ?? wo.status}
+          <div className="flex items-center gap-3">
+             <h1 className="text-4xl font-extrabold tracking-tight font-mono">{wo.orderNumber}</h1>
+             {(wo.priority === 'urgent' || wo.priority === 'vip') && (
+                <AlertTriangle className={`w-6 h-6 ${wo.priority === 'vip' ? 'text-purple-500' : 'text-amber-500'}`} />
+             )}
+          </div>
+          <div className="flex gap-2 mt-3 flex-wrap items-center">
+            <Badge className={`text-xs px-2.5 py-0.5 uppercase tracking-wider font-bold border ${STATUS_COLORS[wo.status]}`} variant="outline">
+              {STATUS_LABELS[wo.status] ?? wo.status.replace(/_/g, ' ')}
             </Badge>
-            <Badge className={PRIORITY_COLORS[wo.priority as string] ?? ""} variant="outline">
-              {(wo.priority as string)?.toUpperCase()}
+            <Badge className={`text-xs px-2.5 py-0.5 uppercase tracking-wider font-bold border-transparent ${PRIORITY_COLORS[wo.priority as string]}`} variant="outline">
+              {wo.priority} PRIORITY
             </Badge>
             {wo.paymentStatus && (
-              <Badge variant="outline" className={wo.paymentStatus === "paid" ? "bg-emerald-100 text-emerald-700" : "bg-gray-100 text-gray-600"}>
-                Payment: {wo.paymentStatus}
+              <Badge variant="outline" className={`text-[10px] px-2 uppercase tracking-wider font-bold border ${wo.paymentStatus === "paid" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-zinc-100 text-zinc-600 border-zinc-200"}`}>
+                PAYMENT: {wo.paymentStatus}
               </Badge>
             )}
+            <span className="text-xs text-muted-foreground font-mono ml-2 border-l border-border pl-2">
+               {new Date(wo.createdAt as string).toLocaleString("en-GB")}
+            </span>
           </div>
         </div>
-        <div className="flex gap-2 shrink-0">
-          {nextStatus && !isCancelled && !isDelivered && wo.status !== "awaiting_approval" && (
-            <Button onClick={handleStatusAdvance} disabled={updateStatus.isPending} size="sm">
-              {NEXT_STATUS_LABEL[wo.status]}
+        
+        {/* Action Panel */}
+        <div className="flex flex-wrap gap-2 shrink-0 bg-card p-2 rounded-lg border border-border/60 shadow-sm">
+          {!isCancelled && !isDelivered && (
+            <Button onClick={handleCancel} variant="ghost" className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 font-bold text-xs tracking-wider">
+              CANCEL
             </Button>
           )}
-          {!isCancelled && !isDelivered && (
-            <Button onClick={handleCancel} variant="destructive" size="sm" disabled={updateStatus.isPending}>
-              Cancel
+          {nextStatus && !isCancelled && !isDelivered && wo.status !== "awaiting_approval" && (
+            <Button onClick={handleStatusAdvance} disabled={updateStatus.isPending} className="font-bold text-xs tracking-wider shadow-sm">
+              {NEXT_STATUS_LABEL[wo.status]} <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
             </Button>
           )}
         </div>
       </div>
 
-      {/* Status Timeline */}
-      <Card>
-        <CardContent className="pt-5 pb-5">
-          <div className="flex items-center gap-0 overflow-x-auto">
-            {STATUS_FLOW.map((s, i) => {
-              const done = isCancelled ? false : statusIdx > i;
-              const active = !isCancelled && statusIdx === i;
-              const future = !done && !active;
-              return (
-                <div key={s} className="flex items-center flex-1 min-w-0">
-                  <div className="flex flex-col items-center min-w-[60px]">
-                    <div className={`w-7 h-7 rounded-full flex items-center justify-center ${
-                      done ? "bg-primary text-primary-foreground" :
-                      active ? "bg-primary/20 ring-2 ring-primary" :
-                      "bg-muted"
-                    }`}>
-                      {done ? <CheckCircle2 className="w-4 h-4" /> :
-                       active ? <Circle className="w-3 h-3 fill-primary text-primary" /> :
-                       <Circle className="w-3 h-3 text-muted-foreground" />}
+      {/* Stepper Timeline */}
+      <div className="bg-card border border-border/60 rounded-xl p-6 shadow-sm overflow-x-auto">
+        <div className="flex items-center gap-0 min-w-[700px]">
+          {STATUS_FLOW.map((s, i) => {
+            const done = isCancelled ? false : statusIdx > i;
+            const active = !isCancelled && statusIdx === i;
+            const future = !done && !active;
+            return (
+              <div key={s} className="flex items-center flex-1">
+                <div className="flex flex-col items-center min-w-[80px] relative">
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center z-10 border-2 transition-all ${
+                    done ? "bg-primary border-primary text-primary-foreground shadow-sm" :
+                    active ? "bg-background border-primary text-primary ring-4 ring-primary/20" :
+                    "bg-muted border-muted text-muted-foreground/50"
+                  }`}>
+                    {done ? <CheckCircle2 className="w-4 h-4" /> :
+                     active ? <div className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse" /> :
+                     <Circle className="w-2.5 h-2.5 fill-current" />}
+                  </div>
+                  <span className={`text-[10px] uppercase tracking-wider font-bold mt-2 text-center leading-tight absolute top-8 pt-1 w-24 ${
+                     active ? "text-primary" : 
+                     done ? "text-foreground" : 
+                     "text-muted-foreground/50"
+                  }`}>
+                    {STATUS_LABELS[s]}
+                  </span>
+                </div>
+                {i < STATUS_FLOW.length - 1 && (
+                  <div className={`h-1 flex-1 mx-2 rounded-full transition-colors ${done ? "bg-primary" : "bg-muted"}`} />
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {isCancelled && (
+           <div className="mt-8 flex items-center justify-center gap-2 text-destructive bg-destructive/10 p-2 rounded-md font-bold uppercase tracking-wider text-sm">
+              <XCircle className="w-5 h-5" /> ORDER CANCELLED
+           </div>
+        )}
+      </div>
+
+      {/* Customer Approval Block */}
+      {wo.status === "awaiting_approval" && wo.customerApprovalStatus === "pending" && (
+        <div className="bg-gradient-to-r from-amber-500/10 to-amber-500/5 border border-amber-500/30 rounded-xl p-6 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center shrink-0">
+               <AlertTriangle className="w-5 h-5 text-amber-600" />
+            </div>
+            <div>
+              <h3 className="font-extrabold text-lg text-amber-800 dark:text-amber-500 tracking-tight">Client Approval Required</h3>
+              <p className="text-sm font-medium text-amber-700/80 dark:text-amber-500/80 mt-1">
+                Estimated repair cost: <span className="font-mono font-bold text-amber-900 dark:text-amber-400 ml-1">{wo.estimatedCost ? `SAR ${Number(wo.estimatedCost).toLocaleString()}` : "Not set"}</span>
+              </p>
+            </div>
+          </div>
+          <div className="flex gap-3 w-full md:w-auto">
+            <Button className="flex-1 md:flex-none font-bold tracking-wide" onClick={() => handleApproval(true)} disabled={approveOrder.isPending}>
+              AUTHORIZE REPAIR
+            </Button>
+            <Button variant="outline" className="flex-1 md:flex-none font-bold tracking-wide border-amber-500/30 text-amber-700 hover:bg-amber-500/10" onClick={() => handleApproval(false)} disabled={approveOrder.isPending}>
+              REJECT
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+         <div className="lg:col-span-2 space-y-6">
+            
+            {/* Mechanics & Services */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+               <Card className="shadow-sm border-border/60">
+                 <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+                   <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                     <User className="w-4 h-4 text-primary" /> Operator Info
+                   </CardTitle>
+                 </CardHeader>
+                 <CardContent className="pt-4 space-y-3">
+                   <div className="flex flex-col">
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Client Name</span>
+                      <Link href={`/admin/customers/${(wo as any).customer?.id}`}>
+                         <span className="font-bold text-base hover:text-primary transition-colors cursor-pointer">
+                            {(wo as any).customer?.fullName ?? "—"}
+                         </span>
+                      </Link>
+                   </div>
+                   <div className="flex flex-col">
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Contact</span>
+                      <span className="font-mono text-sm">{(wo as any).customer?.phone ?? "—"}</span>
+                   </div>
+                   
+                   <div className="border-t border-border/50 pt-3 mt-3">
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1 block">Assigned Techs</span>
+                      {(wo.mechanics && wo.mechanics.length > 0) ? (
+                         <div className="flex flex-wrap gap-1">
+                            {wo.mechanics.map(m => (
+                               <Badge key={m.id} variant="secondary" className="text-[10px] uppercase font-bold tracking-wider rounded-sm">
+                                  {m.fullName}
+                               </Badge>
+                            ))}
+                         </div>
+                      ) : (
+                         <span className="text-sm font-medium text-muted-foreground">—</span>
+                      )}
+                   </div>
+                 </CardContent>
+               </Card>
+
+               <Card className="shadow-sm border-border/60">
+                 <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+                   <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                     <Car className="w-4 h-4 text-primary" /> Vehicle Profile
+                   </CardTitle>
+                 </CardHeader>
+                 <CardContent className="pt-4 space-y-3">
+                   <div className="flex justify-between items-end">
+                      <div className="flex flex-col">
+                         <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Model</span>
+                         <span className="font-bold text-base capitalize">
+                            {(wo as any).vehicle?.type ?? "—"} {(wo as any).vehicle?.subModel}
+                         </span>
+                      </div>
+                      <span className="font-mono text-sm font-bold">{(wo as any).vehicle?.year}</span>
+                   </div>
+                   
+                   <div className="flex flex-col pt-1">
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">Registration</span>
+                      <div className="inline-flex bg-background border border-border px-3 py-1 rounded shadow-sm w-fit items-center justify-center">
+                         <span className="font-mono font-bold text-base tracking-widest">{(wo as any).vehicle?.plate ?? "—"}</span>
+                      </div>
+                   </div>
+                   
+                   <div className="grid grid-cols-2 gap-4 border-t border-border/50 pt-3 mt-3">
+                      <div className="flex flex-col">
+                         <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Mileage</span>
+                         <span className="font-mono text-xs font-medium">{(wo as any).vehicle?.currentMileage?.toLocaleString() ?? "—"} KM</span>
+                      </div>
+                      <div className="flex flex-col">
+                         <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">VIN</span>
+                         <span className="font-mono text-[10px] font-medium text-muted-foreground">{(wo as any).vehicle?.vin || "—"}</span>
+                      </div>
+                   </div>
+                 </CardContent>
+               </Card>
+            </div>
+
+            {/* Notes & Diagnostics */}
+            <Card className="shadow-sm border-border/60">
+              <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                  <ClipboardCheck className="w-4 h-4 text-primary" /> Case Details & Diagnostics
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-4 space-y-6">
+                
+                {/* Service tags */}
+                {wo.serviceTypes && (wo.serviceTypes as string[]).length > 0 && (
+                   <div className="flex flex-col">
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">Requested Services</span>
+                      <div className="flex flex-wrap gap-1.5">
+                         {(wo.serviceTypes as string[]).map(s => (
+                           <Badge key={s} variant="outline" className="uppercase font-bold tracking-wider text-[10px] bg-background">
+                             {s.replace(/_/g, " ")}
+                           </Badge>
+                         ))}
+                      </div>
+                   </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                   <div className="flex flex-col">
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">Client Complaint</span>
+                      <div className="bg-muted/30 p-3 rounded-md border border-border/50 text-sm leading-relaxed min-h-[80px]">
+                         {wo.customerComplaint || <span className="text-muted-foreground italic">None recorded</span>}
+                      </div>
+                   </div>
+                   <div className="flex flex-col">
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">Reception Notes</span>
+                      <div className="bg-muted/30 p-3 rounded-md border border-border/50 text-sm leading-relaxed min-h-[80px]">
+                         {wo.receptionNotes || <span className="text-muted-foreground italic">None recorded</span>}
+                      </div>
+                   </div>
+                </div>
+
+                {/* Mechanic Inspection Data */}
+                {inspection && (
+                   <div className="border-t border-border/50 pt-5 mt-2 space-y-4">
+                      <span className="text-xs uppercase tracking-wider font-bold text-foreground">Technician Report</span>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                         {inspection.diagnosisNotes && (
+                           <div>
+                             <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">Diagnosis</p>
+                             <p className="text-sm bg-background p-2 rounded border border-border/30">{inspection.diagnosisNotes}</p>
+                           </div>
+                         )}
+                         {inspection.repairNotes && (
+                           <div>
+                             <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">Repair Execution</p>
+                             <p className="text-sm bg-background p-2 rounded border border-border/30">{inspection.repairNotes}</p>
+                           </div>
+                         )}
+                      </div>
+                      
+                      {inspection.checklist && Object.keys(inspection.checklist).length > 0 && (
+                        <div>
+                          <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">Checklist Status</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {Object.entries(inspection.checklist as Record<string, string>).map(([item, status]) => (
+                              <div
+                                key={item}
+                                className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider border ${
+                                  status === "ok" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                                  status === "attention" ? "bg-amber-50 text-amber-700 border-amber-200" :
+                                  "bg-red-50 text-red-700 border-red-200"
+                                }`}
+                              >
+                                {item.replace(/_/g, " ")}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                   </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Parts Table */}
+            <Card className="shadow-sm border-border/60">
+              <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                  <Package className="w-4 h-4 text-primary" /> Parts Allocation
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                 {parts && (parts as any[]).length > 0 ? (
+                    <table className="w-full text-sm text-left">
+                       <thead className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground bg-background border-b border-border/50">
+                          <tr>
+                             <th className="px-4 py-2 w-16 text-center">QTY</th>
+                             <th className="px-4 py-2 border-l border-border/30">Component</th>
+                             <th className="px-4 py-2 text-right">Unit Price</th>
+                             <th className="px-4 py-2 text-right">Line Total</th>
+                          </tr>
+                       </thead>
+                       <tbody className="divide-y divide-border/30 font-mono">
+                          {(parts as any[]).map((p: any) => (
+                             <tr key={p.id} className="hover:bg-muted/20">
+                                <td className="px-4 py-2 text-center font-bold">{p.quantity}</td>
+                                <td className="px-4 py-2 border-l border-border/30">
+                                   <div className="flex flex-col font-sans">
+                                      <span className="font-semibold text-xs">{p.part?.name ?? "—"}</span>
+                                      <span className="text-[10px] text-muted-foreground font-mono">{p.part?.partNumber}</span>
+                                   </div>
+                                </td>
+                                <td className="px-4 py-2 text-right text-xs">SAR {Number(p.unitPrice).toFixed(2)}</td>
+                                <td className="px-4 py-2 text-right font-bold text-xs">SAR {(p.quantity * Number(p.unitPrice)).toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+                             </tr>
+                          ))}
+                       </tbody>
+                    </table>
+                 ) : (
+                    <div className="p-6 text-center">
+                       <span className="text-sm font-medium text-muted-foreground">No parts allocated yet.</span>
                     </div>
-                    <span className={`text-[10px] mt-1 text-center leading-tight ${active ? "font-semibold text-primary" : future ? "text-muted-foreground" : "text-foreground"}`}>
-                      {STATUS_LABELS[s]}
+                 )}
+              </CardContent>
+            </Card>
+
+         </div>
+
+         {/* Sidebar: Financials */}
+         <div className="space-y-6">
+            <Card className="shadow-sm border-border/60 sticky top-20">
+              <CardHeader className="bg-primary/5 pb-3 border-b border-primary/10">
+                <CardTitle className="text-xs uppercase tracking-wider text-primary font-bold flex items-center gap-2">
+                  Financial Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-4">
+                <div className="space-y-3 font-mono text-sm">
+                  <div className="flex justify-between items-center py-1">
+                    <span className="text-muted-foreground font-sans text-xs uppercase font-semibold tracking-wider">Labor Cost</span>
+                    <span className="font-medium">{wo.laborCost ? `SAR ${Number(wo.laborCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}</span>
+                  </div>
+                  <div className="flex justify-between items-center py-1">
+                    <span className="text-muted-foreground font-sans text-xs uppercase font-semibold tracking-wider">Parts Cost</span>
+                    <span className="font-medium">{wo.partsCost ? `SAR ${Number(wo.partsCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}</span>
+                  </div>
+                  
+                  <div className="h-px bg-border/60 my-2"></div>
+                  
+                  <div className="flex justify-between items-center py-1">
+                    <span className="text-muted-foreground font-sans text-xs uppercase font-semibold tracking-wider">Estimate</span>
+                    <span className="font-bold">{wo.estimatedCost ? `SAR ${Number(wo.estimatedCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}</span>
+                  </div>
+                  
+                  <div className="flex justify-between items-center bg-muted/50 p-2 rounded border border-border/50 mt-2">
+                    <span className="font-sans text-xs uppercase font-extrabold tracking-wider">Final Total</span>
+                    <span className="font-extrabold text-lg text-primary">
+                       {wo.actualCost ? `SAR ${Number(wo.actualCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}
                     </span>
                   </div>
-                  {i < STATUS_FLOW.length - 1 && (
-                    <div className={`h-0.5 flex-1 mx-1 ${done ? "bg-primary" : "bg-muted"}`} />
-                  )}
                 </div>
-              );
-            })}
-            {isCancelled && (
-              <div className="ml-4 flex items-center gap-1 text-destructive text-sm font-medium">
-                <XCircle className="w-4 h-4" /> Cancelled
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Customer Approval Banner */}
-      {wo.status === "awaiting_approval" && wo.customerApprovalStatus === "pending" && (
-        <Card className="border-amber-300 bg-amber-50">
-          <CardContent className="pt-4 pb-4">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <div>
-                <p className="font-semibold text-amber-800">Awaiting Customer Approval</p>
-                <p className="text-sm text-amber-700">
-                  Estimated cost: {wo.estimatedCost ? `SAR ${Number(wo.estimatedCost).toLocaleString()}` : "Not set"}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" onClick={() => handleApproval(true)} disabled={approveOrder.isPending}>
-                  Approve
-                </Button>
-                <Button size="sm" variant="destructive" onClick={() => handleApproval(false)} disabled={approveOrder.isPending}>
-                  Reject
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Info Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Car className="w-4 h-4 text-muted-foreground" /> Vehicle
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm space-y-1.5">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Plate</span>
-              <span className="font-medium">{(wo as any).vehicle?.plate ?? "—"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Type</span>
-              <span className="capitalize">{(wo as any).vehicle?.type ?? "—"} {(wo as any).vehicle?.subModel}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Year</span>
-              <span>{(wo as any).vehicle?.year ?? "—"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Mileage</span>
-              <span>{(wo as any).vehicle?.currentMileage?.toLocaleString() ?? "—"} km</span>
-            </div>
-            {(wo as any).vehicle?.vin && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">VIN</span>
-                <span className="font-mono text-xs">{(wo as any).vehicle.vin}</span>
-              </div>
-            )}
-            <Link href={`/admin/vehicles/${(wo as any).vehicle?.id}`}>
-              <span className="text-primary text-xs hover:underline cursor-pointer">View vehicle profile</span>
-            </Link>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <User className="w-4 h-4 text-muted-foreground" /> Customer
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm space-y-1.5">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Name</span>
-              <span className="font-medium">{(wo as any).customer?.fullName ?? "—"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Phone</span>
-              <span>{(wo as any).customer?.phone ?? "—"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Type</span>
-              <span className="capitalize">{(wo as any).customer?.customerType ?? "—"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Customer ID</span>
-              <span className="font-mono text-xs">{(wo as any).customer?.customerId ?? "—"}</span>
-            </div>
-            <Link href={`/admin/customers/${(wo as any).customer?.id}`}>
-              <span className="text-primary text-xs hover:underline cursor-pointer">View customer profile</span>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Complaint and Notes */}
-      {(wo.customerComplaint || wo.receptionNotes) && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {wo.customerComplaint && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Customer Complaint</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground leading-relaxed">{wo.customerComplaint}</p>
               </CardContent>
             </Card>
-          )}
-          {wo.receptionNotes && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Reception Notes</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground leading-relaxed">{wo.receptionNotes}</p>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      )}
-
-      {/* Service Types */}
-      {wo.serviceTypes && (wo.serviceTypes as string[]).length > 0 && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Tag className="w-4 h-4 text-muted-foreground" /> Service Types
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-2">
-              {(wo.serviceTypes as string[]).map(s => (
-                <Badge key={s} variant="outline" className="capitalize text-xs">
-                  {s.replace(/_/g, " ")}
-                </Badge>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Cost Breakdown */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm flex items-center gap-2">
-            <Wrench className="w-4 h-4 text-muted-foreground" /> Cost Breakdown
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2 text-sm">
-            {[
-              { label: "Labor", value: wo.laborCost },
-              { label: "Parts", value: wo.partsCost },
-              { label: "Estimated Total", value: wo.estimatedCost, bold: true },
-              { label: "Actual Total", value: wo.actualCost, bold: true, highlight: true },
-            ].map(({ label, value, bold, highlight }) => (
-              <div key={label} className={`flex justify-between ${highlight ? "border-t pt-2" : ""}`}>
-                <span className={bold ? "font-medium" : "text-muted-foreground"}>{label}</span>
-                <span className={`font-${bold ? "semibold" : "normal"} ${highlight && value ? "text-primary" : ""}`}>
-                  {value ? `SAR ${Number(value).toLocaleString()}` : "—"}
-                </span>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Inspection Report */}
-      {inspection && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Inspection Report</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {inspection.diagnosisNotes && (
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Diagnosis Notes</p>
-                <p className="text-sm leading-relaxed">{inspection.diagnosisNotes}</p>
-              </div>
-            )}
-            {inspection.repairNotes && (
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Repair Notes</p>
-                <p className="text-sm leading-relaxed">{inspection.repairNotes}</p>
-              </div>
-            )}
-            {inspection.checklist && Object.keys(inspection.checklist).length > 0 && (
-              <div>
-                <p className="text-xs text-muted-foreground mb-2">Checklist</p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                  {Object.entries(inspection.checklist as Record<string, string>).map(([item, status]) => (
-                    <div
-                      key={item}
-                      className={`flex items-center gap-1.5 px-2 py-1 rounded text-[11px] ${
-                        status === "ok" ? "bg-emerald-50 text-emerald-700" :
-                        status === "attention" ? "bg-amber-50 text-amber-700" :
-                        "bg-red-50 text-red-700"
-                      }`}
-                    >
-                      <span className="capitalize">{item.replace(/_/g, " ")}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            <Link href={`/mechanic/tasks/${workOrderId}`}>
-              <span className="text-primary text-xs hover:underline cursor-pointer">View full inspection / update checklist</span>
-            </Link>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Parts Used */}
-      {parts && (parts as any[]).length > 0 && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Package className="w-4 h-4 text-muted-foreground" /> Parts Used
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b">
-                  <th className="text-left py-1.5 text-muted-foreground font-medium text-xs">Part</th>
-                  <th className="text-right py-1.5 text-muted-foreground font-medium text-xs">Qty</th>
-                  <th className="text-right py-1.5 text-muted-foreground font-medium text-xs">Unit Price</th>
-                  <th className="text-right py-1.5 text-muted-foreground font-medium text-xs">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(parts as any[]).map((p: any) => (
-                  <tr key={p.id} className="border-b last:border-0">
-                    <td className="py-2">
-                      <p className="font-medium">{p.part?.name ?? "—"}</p>
-                      <p className="text-xs text-muted-foreground">{p.part?.partNumber}</p>
-                    </td>
-                    <td className="text-right py-2">{p.quantity}</td>
-                    <td className="text-right py-2">SAR {Number(p.unitPrice).toLocaleString()}</td>
-                    <td className="text-right py-2 font-medium">SAR {(p.quantity * Number(p.unitPrice)).toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Timestamps */}
-      <div className="flex gap-4 text-xs text-muted-foreground">
-        <div className="flex items-center gap-1">
-          <Clock className="w-3 h-3" />
-          Created: {new Date(wo.createdAt as string).toLocaleString("en-GB")}
-        </div>
-        {wo.deliveredAt && (
-          <div className="flex items-center gap-1">
-            <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-            Delivered: {new Date(wo.deliveredAt as string).toLocaleString("en-GB")}
-          </div>
-        )}
+         </div>
       </div>
     </div>
   );

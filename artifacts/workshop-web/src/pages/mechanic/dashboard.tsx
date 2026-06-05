@@ -4,8 +4,19 @@ import { useListWorkOrders } from "@workspace/api-client-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { Clock, Wrench, CheckCircle2 } from "lucide-react";
+import { Clock, Wrench, CheckCircle2, ChevronRight, AlertTriangle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+
+const STATUS_COLORS: Record<string, string> = {
+  new: "bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
+  under_inspection: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
+  awaiting_approval: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800",
+  in_repair: "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800",
+  ready_for_testing: "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800",
+  ready_for_delivery: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800",
+  delivered: "bg-zinc-100 text-zinc-500 border-zinc-200 dark:bg-zinc-800/50 dark:text-zinc-400 dark:border-zinc-700/50",
+  cancelled: "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
+};
 
 export default function MechanicDashboard() {
   const { user } = useAuth();
@@ -18,74 +29,86 @@ export default function MechanicDashboard() {
   return (
     <div className="p-6 md:p-8 max-w-5xl mx-auto space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">My Workspace</h1>
-        <p className="text-muted-foreground mt-1">Welcome back, {user?.fullName}. Here are your assigned tasks.</p>
+        <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wider mb-2">
+           <Wrench className="w-3.5 h-3.5 text-primary" />
+           <span>Operator Portal</span>
+        </div>
+        <h1 className="text-3xl font-extrabold tracking-tight text-foreground">My Assignments</h1>
+        <p className="text-muted-foreground mt-1 text-sm">Welcome back, {user?.fullName}. Here are your active tasks.</p>
       </div>
 
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold tracking-tight">Active Work Orders</h2>
         
         {isLoading ? (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {[1, 2, 3].map((i) => (
-              <Card key={i} className="animate-pulse">
+              <Card key={i} className="animate-pulse shadow-sm">
                 <CardHeader className="py-4"><Skeleton className="h-6 w-1/3" /></CardHeader>
                 <CardContent><Skeleton className="h-4 w-1/4" /></CardContent>
               </Card>
             ))}
           </div>
         ) : workOrders && workOrders.length > 0 ? (
-          <div className="grid gap-4">
-            {workOrders.map((wo) => (
-              <Card key={wo.id} className="hover-elevate transition-colors border-border/50">
-                <CardContent className="p-6">
-                  <div className="flex flex-col md:flex-row gap-6 md:items-center justify-between">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono font-medium text-primary bg-primary/10 px-2 py-1 rounded text-sm">
-                          {wo.orderNumber}
-                        </span>
-                        <Badge variant={
-                          wo.priority === 'urgent' || wo.priority === 'vip' ? 'destructive' : 'secondary'
-                        }>
-                          {wo.priority}
-                        </Badge>
-                        <Badge variant="outline" className="capitalize">
-                          {wo.status.replace('_', ' ')}
-                        </Badge>
-                      </div>
-                      
-                      <div>
-                        <h3 className="text-lg font-semibold">
-                          {wo.vehicle?.year} {wo.vehicle?.type.toUpperCase()} {wo.vehicle?.subModel}
-                        </h3>
-                        <div className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
-                          <span className="bg-secondary px-2 py-0.5 rounded font-mono text-xs text-secondary-foreground border border-secondary-border">
-                            {wo.vehicle?.plate}
+          <div className="grid gap-3">
+            {workOrders.map((wo) => {
+              const isUrgent = wo.priority === 'urgent' || wo.priority === 'vip';
+              return (
+                <Link key={wo.id} href={`/mechanic/tasks/${wo.id}`}>
+                  <Card className={`group cursor-pointer transition-all duration-200 hover:shadow-md border-l-4 ${isUrgent ? 'border-l-destructive shadow-sm' : 'border-l-primary/50 hover:border-l-primary shadow-sm'}`}>
+                    <CardContent className="p-5 flex flex-col md:flex-row gap-5 md:items-center justify-between">
+                      <div className="space-y-3 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono font-bold text-foreground group-hover:text-primary transition-colors">
+                            {wo.orderNumber}
                           </span>
-                          <span>•</span>
-                          <span>{wo.customer?.fullName}</span>
+                          {isUrgent && (
+                            <Badge variant="destructive" className="uppercase tracking-wider text-[9px] px-1.5 py-0 font-bold">
+                              <AlertTriangle className="w-3 h-3 mr-1" /> {wo.priority}
+                            </Badge>
+                          )}
+                          <Badge 
+                            variant="outline" 
+                            className={`text-[10px] px-2 py-0.5 uppercase tracking-wider font-semibold border ${STATUS_COLORS[wo.status] ?? "bg-zinc-100"}`}
+                          >
+                            {wo.status.replace('_', ' ')}
+                          </Badge>
+                        </div>
+                        
+                        <div className="bg-muted/50 p-3 rounded-md border border-border/50">
+                          <h3 className="text-base font-bold capitalize">
+                            {wo.vehicle?.type} {wo.vehicle?.subModel} <span className="text-muted-foreground font-normal text-sm">({wo.vehicle?.year})</span>
+                          </h3>
+                          <div className="flex items-center gap-3 mt-2">
+                            <span className="bg-background px-2 py-1 rounded shadow-sm font-mono text-xs font-bold border border-border">
+                              {wo.vehicle?.plate}
+                            </span>
+                            <span className="text-xs text-muted-foreground flex items-center">
+                              <Clock className="w-3 h-3 mr-1" /> {new Date(wo.createdAt).toLocaleDateString()}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="flex flex-col gap-2 min-w-[140px]">
-                      <Link href={`/mechanic/tasks/${wo.id}`}>
-                        <Button className="w-full">Open Task</Button>
-                      </Link>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                      <div className="flex items-center justify-end shrink-0 pl-4">
+                        <Button variant="secondary" className="group-hover:bg-primary group-hover:text-primary-foreground transition-colors font-bold tracking-wide">
+                          OPEN TASK <ChevronRight className="w-4 h-4 ml-1" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              );
+            })}
           </div>
         ) : (
-          <Card className="bg-muted/50 border-dashed">
+          <Card className="bg-muted/30 border-dashed border-2 shadow-none">
             <CardContent className="flex flex-col items-center justify-center p-12 text-center">
-              <CheckCircle2 className="w-12 h-12 text-muted-foreground mb-4 opacity-50" />
-              <h3 className="text-lg font-medium">All caught up!</h3>
+              <div className="w-16 h-16 bg-background rounded-full flex items-center justify-center shadow-sm mb-4">
+                 <CheckCircle2 className="w-8 h-8 text-emerald-500" />
+              </div>
+              <h3 className="text-xl font-bold text-foreground">All caught up!</h3>
               <p className="text-muted-foreground text-sm max-w-[300px] mt-2">
-                You have no active work orders assigned to you at the moment.
+                You have no active work orders assigned to you at the moment. Stand by for new assignments.
               </p>
             </CardContent>
           </Card>

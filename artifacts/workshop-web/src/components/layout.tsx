@@ -57,14 +57,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         const isActive = location === item.href || location.startsWith(item.href + '/');
         return (
           <Link key={item.name} href={item.href}>
-            <Button 
-              variant={isActive ? "secondary" : "ghost"} 
-              className={`w-full justify-start ${isActive ? 'bg-secondary font-semibold' : 'text-muted-foreground hover:text-foreground'}`}
+            <div
+              className={`flex items-center w-full px-3 py-2 text-sm font-medium rounded-sm transition-colors cursor-pointer ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'}`}
               onClick={() => setOpen(false)}
             >
-              <item.icon className="w-5 h-5 mr-3" />
+              <item.icon className="w-4 h-4 mr-3 shrink-0" />
               {item.name}
-            </Button>
+            </div>
           </Link>
         );
       })}
@@ -72,75 +71,93 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-background flex w-full">
+    <div className="min-h-screen bg-background flex w-full font-sans text-foreground selection:bg-primary/20 selection:text-primary">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 border-r border-border bg-card">
-        <div className="h-16 flex items-center px-6 border-b border-border">
-          <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center mr-3">
-            <Wrench className="w-4 h-4 text-primary-foreground" />
+      <aside className="hidden md:flex flex-col w-[260px] border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl z-20">
+        <div className="h-14 flex items-center px-4 border-b border-sidebar-border/50 bg-sidebar/95 backdrop-blur-sm">
+          <div className="w-7 h-7 bg-primary rounded shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)] flex items-center justify-center mr-3 shrink-0">
+            <Wrench className="w-3.5 h-3.5 text-primary-foreground" />
           </div>
-          <span className="font-bold text-lg tracking-tight">WorkshopOS</span>
+          <span className="font-bold text-[15px] tracking-tight text-sidebar-foreground">WorkshopOS</span>
         </div>
-        <ScrollArea className="flex-1 px-4">
+        <ScrollArea className="flex-1 px-3">
           <NavLinks />
         </ScrollArea>
-        <div className="p-4 border-t border-border">
-          <div className="flex items-center gap-3 mb-4 px-2">
-            <Avatar>
-              <AvatarImage src={user?.photoUrl || undefined} />
-              <AvatarFallback>{user?.fullName?.substring(0,2).toUpperCase()}</AvatarFallback>
+        <div className="p-3 border-t border-sidebar-border/50 bg-sidebar/50">
+          <div className="flex items-center gap-3 mb-3 px-2 py-1.5 rounded-md hover:bg-sidebar-accent/50 transition-colors">
+            <Avatar className="w-8 h-8 border border-sidebar-border rounded-md shadow-sm">
+              <AvatarImage src={user?.photoUrl || undefined} className="object-cover" />
+              <AvatarFallback className="bg-sidebar-accent text-sidebar-foreground rounded-md text-xs font-medium">{user?.fullName?.substring(0,2).toUpperCase()}</AvatarFallback>
             </Avatar>
-            <div className="flex flex-col overflow-hidden">
-              <span className="text-sm font-medium truncate">{user?.fullName}</span>
-              <span className="text-xs text-muted-foreground capitalize">{user?.role}</span>
+            <div className="flex flex-col overflow-hidden leading-none">
+              <span className="text-sm font-semibold truncate text-sidebar-foreground">{user?.fullName}</span>
+              <span className="text-[11px] text-sidebar-foreground/60 capitalize mt-1 font-mono tracking-tight">{user?.role}</span>
             </div>
           </div>
-          <Button variant="outline" className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10" onClick={handleLogout}>
-            <LogOut className="w-4 h-4 mr-2" />
+          <Button variant="ghost" className="w-full justify-start text-sidebar-foreground/70 hover:text-destructive hover:bg-destructive/15 h-8 px-2 text-xs" onClick={handleLogout}>
+            <LogOut className="w-3.5 h-3.5 mr-2" />
             Sign Out
           </Button>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 bg-background overflow-hidden relative">
         {/* Mobile Header */}
-        <header className="md:hidden h-16 border-b border-border bg-card flex items-center justify-between px-4">
+        <header className="md:hidden h-14 border-b border-border bg-card flex items-center justify-between px-4 sticky top-0 z-30">
           <div className="flex items-center gap-3">
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="-ml-2">
+                <Button variant="ghost" size="icon" className="-ml-2 h-8 w-8 text-muted-foreground">
                   <Menu className="w-5 h-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-72 p-0 flex flex-col">
-                <div className="h-16 flex items-center px-6 border-b border-border">
-                  <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center mr-3">
-                    <Wrench className="w-4 h-4 text-primary-foreground" />
+              <SheetContent side="left" className="w-[260px] p-0 flex flex-col bg-sidebar border-sidebar-border text-sidebar-foreground">
+                <div className="h-14 flex items-center px-4 border-b border-sidebar-border/50">
+                  <div className="w-7 h-7 bg-primary rounded flex items-center justify-center mr-3 shadow-sm">
+                    <Wrench className="w-3.5 h-3.5 text-primary-foreground" />
                   </div>
-                  <span className="font-bold text-lg tracking-tight">WorkshopOS</span>
+                  <span className="font-bold text-[15px] tracking-tight">WorkshopOS</span>
                 </div>
-                <ScrollArea className="flex-1 px-4">
+                <ScrollArea className="flex-1 px-3">
                   <NavLinks />
                 </ScrollArea>
-                <div className="p-4 border-t border-border">
-                  <Button variant="outline" className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10" onClick={handleLogout}>
-                    <LogOut className="w-4 h-4 mr-2" />
+                <div className="p-3 border-t border-sidebar-border/50">
+                   <div className="flex items-center gap-3 mb-3 px-2">
+                    <Avatar className="w-8 h-8 rounded-md border border-sidebar-border">
+                      <AvatarImage src={user?.photoUrl || undefined} />
+                      <AvatarFallback className="bg-sidebar-accent text-xs rounded-md">{user?.fullName?.substring(0,2).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col overflow-hidden">
+                      <span className="text-sm font-semibold truncate">{user?.fullName}</span>
+                      <span className="text-[11px] text-sidebar-foreground/60 capitalize mt-0.5 font-mono">{user?.role}</span>
+                    </div>
+                  </div>
+                  <Button variant="ghost" className="w-full justify-start text-sidebar-foreground/70 hover:text-destructive hover:bg-destructive/15 h-8 px-2 text-xs" onClick={handleLogout}>
+                    <LogOut className="w-3.5 h-3.5 mr-2" />
                     Sign Out
                   </Button>
                 </div>
               </SheetContent>
             </Sheet>
-            <span className="font-bold text-lg tracking-tight">WorkshopOS</span>
+            <div className="flex items-center gap-2">
+               <div className="w-5 h-5 bg-primary rounded flex items-center justify-center shadow-sm">
+                  <Wrench className="w-2.5 h-2.5 text-primary-foreground" />
+               </div>
+               <span className="font-bold text-[15px] tracking-tight">WorkshopOS</span>
+            </div>
           </div>
-          <Avatar className="w-8 h-8">
-            <AvatarFallback>{user?.fullName?.substring(0,2).toUpperCase()}</AvatarFallback>
+          <Avatar className="w-7 h-7 rounded-md border border-border">
+            <AvatarFallback className="text-[10px] rounded-md bg-secondary text-secondary-foreground font-medium">{user?.fullName?.substring(0,2).toUpperCase()}</AvatarFallback>
           </Avatar>
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-auto bg-background/50">
-          {children}
+        <main className="flex-1 overflow-auto bg-[#F9FAFB] dark:bg-[#0A0A0A] relative">
+          <div className="absolute inset-0 pointer-events-none opacity-[0.015] dark:opacity-[0.03]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E")' }}></div>
+          <div className="relative z-10 min-h-full">
+            {children}
+          </div>
         </main>
       </div>
     </div>

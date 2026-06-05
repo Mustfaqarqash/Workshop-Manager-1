@@ -1,29 +1,143 @@
 import { useGetFinancialReport } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { DollarSign, TrendingUp, TrendingDown, ArrowRightLeft, Activity } from "lucide-react";
 
 export default function Reports() {
   const { data: report, isLoading } = useGetFinancialReport();
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8">
-      <h1 className="text-3xl font-bold tracking-tight">Financial Reports</h1>
+    <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-6">
+      <div className="border-b border-border/50 pb-6">
+        <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wider mb-2">
+           <Activity className="w-3.5 h-3.5 text-primary" />
+           <span>Financials</span>
+        </div>
+        <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Performance Metrics</h1>
+        <p className="text-muted-foreground mt-1 text-sm">Aggregate revenue, cost, and margin analysis.</p>
+      </div>
       
       {isLoading ? (
-        <Skeleton className="h-[400px] w-full" />
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+             <Skeleton className="h-[120px] w-full rounded-lg" />
+             <Skeleton className="h-[120px] w-full rounded-lg" />
+             <Skeleton className="h-[120px] w-full rounded-lg" />
+          </div>
+          <Skeleton className="h-[400px] w-full rounded-lg" />
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card>
-            <CardHeader><CardTitle>Total Revenue</CardTitle></CardHeader>
-            <CardContent><p className="text-2xl font-bold">SAR {report?.totalRevenue}</p></CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>Total Cost</CardTitle></CardHeader>
-            <CardContent><p className="text-2xl font-bold">SAR {report?.totalCost}</p></CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>Net Profit</CardTitle></CardHeader>
-            <CardContent><p className="text-2xl font-bold">SAR {report?.netProfit}</p></CardContent>
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <Card className="shadow-sm border-l-4 border-l-blue-500">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                  <ArrowRightLeft className="w-4 h-4 text-blue-500" /> Total Revenue
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-extrabold font-mono tracking-tight text-foreground">SAR {Number(report?.totalRevenue ?? 0).toLocaleString()}</p>
+                <div className="flex items-center gap-4 mt-3 pt-3 border-t border-border/50 text-xs">
+                   <div className="flex flex-col">
+                      <span className="text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">Labor</span>
+                      <span className="font-mono font-medium">{(report?.laborRevenue ?? 0).toLocaleString()}</span>
+                   </div>
+                   <div className="flex flex-col">
+                      <span className="text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">Parts</span>
+                      <span className="font-mono font-medium">{(report?.partsRevenue ?? 0).toLocaleString()}</span>
+                   </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-sm border-l-4 border-l-red-500">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                  <TrendingDown className="w-4 h-4 text-red-500" /> Total Costs
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-extrabold font-mono tracking-tight text-foreground">SAR {Number(report?.totalCost ?? 0).toLocaleString()}</p>
+                <div className="mt-3 pt-3 border-t border-border/50 text-xs text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">
+                   Parts purchases & overhead
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-sm border-l-4 border-l-emerald-500 lg:col-span-2">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                  <span className="flex items-center gap-2"><TrendingUp className="w-4 h-4 text-emerald-500" /> Net Profit</span>
+                  <span className="text-[10px] bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
+                    {report?.totalRevenue ? Math.round((Number(report.netProfit) / Number(report.totalRevenue)) * 100) : 0}% MARGIN
+                  </span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-extrabold font-mono tracking-tight text-emerald-600 dark:text-emerald-500">SAR {Number(report?.netProfit ?? 0).toLocaleString()}</p>
+                <div className="mt-3 pt-3 border-t border-border/50 text-xs flex gap-6">
+                   <div className="flex flex-col">
+                      <span className="text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">Pending Invoices</span>
+                      <span className="font-mono font-medium text-amber-600 dark:text-amber-500">{Number(report?.pendingInvoicesAmount ?? 0).toLocaleString()} SAR</span>
+                   </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card className="shadow-sm">
+            <CardHeader className="border-b border-border/50 pb-4">
+              <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                Revenue & Cost Trends (12 Months)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="h-[400px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={report?.periods ?? []} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="colorCost" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.2} />
+                        <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.2} />
+                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" opacity={0.5} />
+                    <XAxis 
+                      dataKey="month" 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)', fontFamily: 'var(--font-mono)' }} 
+                      dy={10} 
+                    />
+                    <YAxis 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)', fontFamily: 'var(--font-mono)' }} 
+                      tickFormatter={(value) => `${(value / 1000)}k`}
+                      dx={-10}
+                    />
+                    <Tooltip 
+                      formatter={(value: number) => [`SAR ${value.toLocaleString()}`, undefined]}
+                      contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid var(--color-border)', backgroundColor: 'var(--color-card)', color: 'var(--color-foreground)', fontFamily: 'var(--font-mono)' }}
+                      labelStyle={{ fontFamily: 'var(--font-sans)', fontWeight: 600, marginBottom: 8, color: 'var(--color-muted-foreground)' }}
+                    />
+                    <Legend wrapperStyle={{ paddingTop: 20, fontSize: 12, fontWeight: 500 }} iconType="circle" />
+                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#3b82f6" fillOpacity={1} fill="url(#colorRev)" strokeWidth={2} />
+                    <Area type="monotone" dataKey="cost" name="Cost" stroke="#ef4444" fillOpacity={1} fill="url(#colorCost)" strokeWidth={2} />
+                    <Area type="monotone" dataKey="profit" name="Profit" stroke="#10b981" fillOpacity={1} fill="url(#colorProfit)" strokeWidth={2} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
           </Card>
         </div>
       )}

@@ -1,4 +1,4 @@
-import { useGetStaff, useGetStaffPerformance, useListWorkOrders, useListSalaries, useUpdateStaff, useCreateStaff } from "@workspace/api-client-react";
+import { useGetStaff, useGetStaffPerformance, useListWorkOrders, useListSalaries, useUpdateStaff, useCreateStaff, getGetStaffPerformanceQueryKey, getListWorkOrdersQueryKey, getListSalariesQueryKey } from "@workspace/api-client-react";
 import { useParams, Link, useLocation } from "wouter";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -10,13 +10,24 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, Phone, Wrench, Star, TrendingUp,
-  DollarSign, ClipboardList, Edit, Save, X, Plus,
+  DollarSign, ClipboardList, Edit, Save, X, Activity, User, Briefcase
 } from "lucide-react";
 
 const AVAILABILITY_COLORS: Record<string, string> = {
-  available: "bg-emerald-100 text-emerald-700",
-  busy: "bg-amber-100 text-amber-700",
-  on_leave: "bg-red-100 text-red-700",
+  available: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800",
+  busy: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800",
+  on_leave: "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  new: "bg-zinc-100 text-zinc-700 border-zinc-200",
+  under_inspection: "bg-blue-50 text-blue-700 border-blue-200",
+  awaiting_approval: "bg-amber-50 text-amber-700 border-amber-200",
+  in_repair: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  ready_for_testing: "bg-teal-50 text-teal-700 border-teal-200",
+  ready_for_delivery: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  delivered: "bg-zinc-100 text-zinc-500 border-zinc-200",
+  cancelled: "bg-red-50 text-red-700 border-red-200",
 };
 
 const SPECIALIZATION_OPTIONS = [
@@ -46,17 +57,17 @@ export default function StaffDetail() {
   });
 
   const { data: performance } = useGetStaffPerformance(staffId, {
-    query: { enabled: !isNew && !!staffId },
+    query: { enabled: !isNew && !!staffId, queryKey: getGetStaffPerformanceQueryKey(staffId) },
   });
 
   const { data: workOrders } = useListWorkOrders(
     { mechanicId: staffId, limit: 8 },
-    { query: { enabled: !isNew && !!staffId } }
+    { query: { enabled: !isNew && !!staffId, queryKey: getListWorkOrdersQueryKey({ mechanicId: staffId, limit: 8 }) } }
   );
 
   const { data: salaries } = useListSalaries(
-    { staffId, limit: 6 },
-    { query: { enabled: !isNew && !!staffId } }
+    { staffId },
+    { query: { enabled: !isNew && !!staffId, queryKey: getListSalariesQueryKey({ staffId }) } }
   );
 
   const updateStaff = useUpdateStaff();
@@ -65,302 +76,358 @@ export default function StaffDetail() {
   const handleSave = () => {
     if (isNew) {
       if (!form.fullName || !form.phone || !form.password) {
-        toast({ title: "Name, phone and password are required", variant: "destructive" });
+        toast({ title: "Validation Error", description: "Name, phone and password are required", variant: "destructive" });
         return;
       }
       createStaff.mutate({ data: form }, {
         onSuccess: (data: any) => {
-          toast({ title: `${data.fullName} added` });
+          toast({ title: `Profile created: ${data.fullName}` });
           queryClient.invalidateQueries({ queryKey: ["listStaff"] });
           setLocation(`/admin/staff/${data.id}`);
         },
-        onError: () => toast({ title: "Failed to create staff", variant: "destructive" }),
+        onError: () => toast({ title: "Failed to create profile", variant: "destructive" }),
       });
     } else {
       updateStaff.mutate({ id: staffId, data: form }, {
         onSuccess: () => {
-          toast({ title: "Staff updated" });
-          queryClient.invalidateQueries({ queryKey: ["getStaff", staffId] });
+          toast({ title: "Profile updated successfully" });
+          queryClient.invalidateQueries({ queryKey: ["getGetStaff", staffId] });
           setEditing(false);
         },
-        onError: () => toast({ title: "Failed to update staff", variant: "destructive" }),
+        onError: () => toast({ title: "Update failed", variant: "destructive" }),
       });
     }
   };
 
   if (!isNew && isLoading) return (
-    <div className="p-6 md:p-8 max-w-5xl mx-auto space-y-6">
-      <Skeleton className="h-8 w-48" />
-      <div className="grid grid-cols-2 gap-4">
-        <Skeleton className="h-[200px]" />
-        <Skeleton className="h-[200px]" />
+    <div className="p-6 md:p-8 max-w-[1200px] mx-auto space-y-6">
+      <Skeleton className="h-12 w-64" />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Skeleton className="h-[300px] lg:col-span-2" />
+        <Skeleton className="h-[300px]" />
       </div>
     </div>
   );
 
   if (!isNew && !staff) return (
-    <div className="p-8 text-center text-muted-foreground">Staff member not found</div>
+    <div className="p-8 text-center flex flex-col items-center justify-center min-h-[400px]">
+      <User className="w-12 h-12 text-muted-foreground/30 mb-4" />
+      <p className="text-lg font-medium text-foreground">Personnel Not Found</p>
+      <Link href="/admin/staff">
+        <Button variant="outline" className="mt-4 font-bold tracking-wide">RETURN TO DIRECTORY</Button>
+      </Link>
+    </div>
   );
 
-  const s = editing ? form : staff;
-
   const EditForm = () => (
-    <div className="grid grid-cols-2 gap-3">
-      {[
-        { key: "fullName", label: "Full Name *" },
-        { key: "phone", label: "Phone *" },
-        { key: "email", label: "Email" },
-        { key: "address", label: "Address" },
-        { key: "city", label: "City" },
-      ].map(({ key, label }) => (
-        <div key={key}>
-          <label className="text-xs text-muted-foreground">{label}</label>
-          <Input value={form[key] ?? ""} onChange={e => setForm((p: any) => ({ ...p, [key]: e.target.value }))} className="mt-0.5" />
-        </div>
-      ))}
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+      <div>
+        <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Full Name *</label>
+        <Input value={form.fullName ?? ""} onChange={e => setForm((p: any) => ({ ...p, fullName: e.target.value }))} className="h-9 font-medium bg-background border-border/60 focus-visible:ring-1" />
+      </div>
+      <div>
+        <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Phone *</label>
+        <Input value={form.phone ?? ""} onChange={e => setForm((p: any) => ({ ...p, phone: e.target.value }))} className="h-9 font-mono bg-background border-border/60 focus-visible:ring-1" />
+      </div>
+      <div>
+        <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Email</label>
+        <Input value={form.email ?? ""} onChange={e => setForm((p: any) => ({ ...p, email: e.target.value }))} className="h-9 font-medium bg-background border-border/60 focus-visible:ring-1" />
+      </div>
       {isNew && (
         <div>
-          <label className="text-xs text-muted-foreground">Password *</label>
-          <Input type="password" value={form.password ?? ""} onChange={e => setForm((p: any) => ({ ...p, password: e.target.value }))} className="mt-0.5" />
+          <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">System Password *</label>
+          <Input type="password" value={form.password ?? ""} onChange={e => setForm((p: any) => ({ ...p, password: e.target.value }))} className="h-9 font-mono tracking-widest bg-background border-border/60 focus-visible:ring-1" />
         </div>
       )}
-      <div>
-        <label className="text-xs text-muted-foreground">Role</label>
-        <select className="mt-0.5 w-full h-9 rounded-md border px-3 text-sm bg-background" value={form.role ?? "mechanic"} onChange={e => setForm((p: any) => ({ ...p, role: e.target.value }))}>
-          <option value="mechanic">Mechanic</option>
-          <option value="receptionist">Receptionist</option>
-          <option value="admin">Admin</option>
-        </select>
+      <div className="border-t border-border/50 col-span-1 sm:col-span-2 mt-2 pt-4 grid grid-cols-1 sm:grid-cols-3 gap-5">
+         <div>
+           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">System Role</label>
+           <select className="w-full h-9 rounded-md border border-border/60 px-3 text-sm font-medium bg-background" value={form.role ?? "mechanic"} onChange={e => setForm((p: any) => ({ ...p, role: e.target.value }))}>
+             <option value="mechanic">Mechanic</option>
+             <option value="receptionist">Receptionist</option>
+             <option value="admin">Administrator</option>
+           </select>
+         </div>
+         <div>
+           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Specialization</label>
+           <select className="w-full h-9 rounded-md border border-border/60 px-3 text-sm font-medium bg-background capitalize" value={form.specialization ?? ""} onChange={e => setForm((p: any) => ({ ...p, specialization: e.target.value }))}>
+             <option value="">— General —</option>
+             {SPECIALIZATION_OPTIONS.map(o => <option key={o} value={o}>{o.replace(/_/g, ' ')}</option>)}
+           </select>
+         </div>
+         <div>
+           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Status</label>
+           <select className="w-full h-9 rounded-md border border-border/60 px-3 text-sm font-medium bg-background capitalize" value={form.availability ?? "available"} onChange={e => setForm((p: any) => ({ ...p, availability: e.target.value }))}>
+             <option value="available">Available</option>
+             <option value="busy">Busy</option>
+             <option value="on_leave">On Leave</option>
+           </select>
+         </div>
       </div>
-      <div>
-        <label className="text-xs text-muted-foreground">Specialization</label>
-        <select className="mt-0.5 w-full h-9 rounded-md border px-3 text-sm bg-background" value={form.specialization ?? ""} onChange={e => setForm((p: any) => ({ ...p, specialization: e.target.value }))}>
-          <option value="">— None —</option>
-          {SPECIALIZATION_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
-        </select>
+      
+      <div className="border-t border-border/50 col-span-1 sm:col-span-2 mt-2 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-5">
+         <div>
+           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Base Salary (SAR)</label>
+           <Input type="number" value={form.baseSalary ?? ""} onChange={e => setForm((p: any) => ({ ...p, baseSalary: e.target.value }))} className="h-9 font-mono bg-background border-border/60 focus-visible:ring-1" />
+         </div>
+         <div>
+           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Commission Rate %</label>
+           <Input type="number" value={form.commissionPercent ?? "0"} onChange={e => setForm((p: any) => ({ ...p, commissionPercent: e.target.value }))} className="h-9 font-mono bg-background border-border/60 focus-visible:ring-1" />
+         </div>
       </div>
-      <div>
-        <label className="text-xs text-muted-foreground">Availability</label>
-        <select className="mt-0.5 w-full h-9 rounded-md border px-3 text-sm bg-background" value={form.availability ?? "available"} onChange={e => setForm((p: any) => ({ ...p, availability: e.target.value }))}>
-          <option value="available">Available</option>
-          <option value="busy">Busy</option>
-          <option value="on_leave">On Leave</option>
-        </select>
-      </div>
-      <div>
-        <label className="text-xs text-muted-foreground">Base Salary (SAR)</label>
-        <Input type="number" value={form.baseSalary ?? ""} onChange={e => setForm((p: any) => ({ ...p, baseSalary: e.target.value }))} className="mt-0.5" />
-      </div>
-      <div>
-        <label className="text-xs text-muted-foreground">Commission %</label>
-        <Input type="number" value={form.commissionPercent ?? "0"} onChange={e => setForm((p: any) => ({ ...p, commissionPercent: e.target.value }))} className="mt-0.5" />
-      </div>
-      <div className="col-span-2">
-        <label className="text-xs text-muted-foreground">Notes</label>
-        <textarea className="mt-0.5 w-full min-h-[60px] rounded-md border px-3 py-2 text-sm bg-background resize-none" value={form.notes ?? ""} onChange={e => setForm((p: any) => ({ ...p, notes: e.target.value }))} />
+      
+      <div className="col-span-1 sm:col-span-2 mt-2 pt-4 border-t border-border/50">
+        <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Internal Notes</label>
+        <textarea className="w-full min-h-[80px] rounded-md border border-border/60 px-3 py-2 text-sm bg-background resize-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" value={form.notes ?? ""} onChange={e => setForm((p: any) => ({ ...p, notes: e.target.value }))} />
       </div>
     </div>
   );
 
   return (
-    <div className="p-6 md:p-8 max-w-5xl mx-auto space-y-6">
+    <div className="p-6 md:p-8 max-w-[1200px] mx-auto space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div>
           <Link href="/admin/staff">
-            <Button variant="ghost" className="-ml-3 -mt-1 mb-2 text-muted-foreground">
-              <ArrowLeft className="w-4 h-4 mr-1" /> Staff
+            <Button variant="ghost" size="sm" className="-ml-3 mb-2 text-muted-foreground font-semibold text-xs tracking-wider">
+              <ArrowLeft className="w-4 h-4 mr-1" /> DIRECTORY
             </Button>
           </Link>
           {isNew ? (
-            <h1 className="text-2xl font-bold tracking-tight">Add New Staff Member</h1>
+            <h1 className="text-4xl font-extrabold tracking-tight">Onboard Personnel</h1>
           ) : (
             <>
-              <h1 className="text-2xl font-bold tracking-tight">{staff?.fullName}</h1>
-              <div className="flex gap-2 mt-1 flex-wrap">
-                <Badge variant="outline" className="capitalize">{staff?.staffId}</Badge>
-                <Badge variant="outline" className="capitalize">{staff?.role}</Badge>
-                {staff?.specialization && <Badge variant="outline" className="capitalize">{staff.specialization}</Badge>}
-                <Badge variant="outline" className={AVAILABILITY_COLORS[staff?.availability ?? ""] ?? ""}>
+              <h1 className="text-4xl font-extrabold tracking-tight">{staff?.fullName}</h1>
+              <div className="flex gap-2 mt-3 font-mono text-sm items-center flex-wrap">
+                <span className="text-muted-foreground text-xs uppercase tracking-wider font-sans font-semibold">ID:</span>
+                <span className="font-bold bg-muted px-2 py-0.5 rounded border border-border/50 text-xs">{staff?.id}</span>
+                <span className="mx-1 text-border">|</span>
+                <Badge variant="secondary" className="uppercase tracking-wider text-[10px] font-bold px-2 py-0.5 rounded-sm">
+                   {staff?.role}
+                </Badge>
+                {staff?.specialization && (
+                   <Badge variant="outline" className="uppercase tracking-wider text-[10px] font-bold px-2 py-0.5 rounded-sm border-border/60">
+                     {staff.specialization.replace(/_/g, ' ')}
+                   </Badge>
+                )}
+                <Badge variant="outline" className={`text-[10px] px-2 py-0 uppercase tracking-wider font-bold border ${AVAILABILITY_COLORS[staff?.availability ?? ""] ?? "bg-zinc-100"}`}>
                   {staff?.availability?.replace(/_/g, " ")}
                 </Badge>
               </div>
             </>
           )}
         </div>
-        <div className="flex gap-2">
+        
+        <div className="flex gap-2 shrink-0">
           {editing ? (
             <>
-              <Button size="sm" onClick={handleSave} disabled={updateStaff.isPending || createStaff.isPending}>
-                <Save className="w-4 h-4 mr-1" />
-                {(updateStaff.isPending || createStaff.isPending) ? "Saving..." : isNew ? "Create" : "Save"}
-              </Button>
               {!isNew && (
-                <Button size="sm" variant="ghost" onClick={() => { setEditing(false); setForm(staff); }}>
-                  <X className="w-4 h-4" />
+                <Button size="sm" variant="outline" onClick={() => { setEditing(false); setForm(staff); }} className="font-bold text-xs tracking-wider">
+                  CANCEL
                 </Button>
               )}
+              <Button size="sm" onClick={handleSave} disabled={updateStaff.isPending || createStaff.isPending} className="font-bold text-xs tracking-wider shadow-sm">
+                {(updateStaff.isPending || createStaff.isPending) ? "SAVING..." : isNew ? "CREATE PROFILE" : "SAVE DATA"}
+              </Button>
             </>
           ) : (
-            <Button size="sm" variant="outline" onClick={() => { setForm(staff); setEditing(true); }}>
-              <Edit className="w-4 h-4 mr-1" /> Edit
+            <Button size="sm" variant="outline" onClick={() => { setForm(staff); setEditing(true); }} className="font-bold text-xs tracking-wider shadow-sm">
+              <Edit className="w-3.5 h-3.5 mr-1.5" /> EDIT FILE
             </Button>
           )}
         </div>
       </div>
 
-      {/* Form (new or editing) */}
+      {/* Form view */}
       {editing && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Staff Information</CardTitle>
+        <Card className="shadow-sm border-border/60">
+          <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+            <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+              <Briefcase className="w-4 h-4 text-primary" /> Personnel Data File
+            </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-5">
             <EditForm />
           </CardContent>
         </Card>
       )}
 
-      {/* View mode — performance and summary */}
+      {/* Dashboard View */}
       {!isNew && !editing && (
-        <>
-          {/* KPIs */}
-          {performance && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[
-                { label: "Orders Completed", value: (performance as any).ordersCompleted ?? 0 },
-                { label: "Rating", value: (performance as any).avgRating ? `${Number((performance as any).avgRating).toFixed(1)} / 5` : "—" },
-                { label: "Revenue Generated", value: `SAR ${Number((performance as any).revenueGenerated ?? 0).toLocaleString()}` },
-                { label: "Active Orders", value: staff?.activeOrderCount ?? 0 },
-              ].map(({ label, value }) => (
-                <Card key={label} className="bg-muted/30">
-                  <CardContent className="pt-4 pb-3">
-                    <p className="text-xs text-muted-foreground">{label}</p>
-                    <p className="text-lg font-semibold mt-0.5">{value}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          
+          <div className="lg:col-span-2 space-y-6">
+            {/* KPI Cards */}
+            {performance && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[
+                  { label: "Jobs Completed", value: (performance as any).ordersCompleted ?? 0 },
+                  { label: "Rating Avg", value: (performance as any).avgRating ? `${Number((performance as any).avgRating).toFixed(1)}` : "—", star: true },
+                  { label: "Revenue Gen", value: `SAR ${Number((performance as any).revenueGenerated ?? 0).toLocaleString()}`, small: true },
+                  { label: "Active Items", value: staff?.activeOrderCount ?? 0, hl: (staff?.activeOrderCount ?? 0) > 0 },
+                ].map(({ label, value, star, hl, small }) => (
+                  <Card key={label} className={`shadow-none border-border/60 ${hl ? 'border-primary/40 bg-primary/5' : 'bg-muted/30'}`}>
+                    <CardContent className="p-4 flex flex-col items-center text-center justify-center h-full">
+                      <p className={`text-[9px] uppercase tracking-wider font-bold mb-1 ${hl ? 'text-primary' : 'text-muted-foreground'}`}>{label}</p>
+                      <div className="flex items-center gap-1">
+                         <p className={`font-extrabold font-mono tracking-tight ${small ? 'text-base' : 'text-2xl'} ${hl ? 'text-foreground' : ''}`}>
+                            {value}
+                         </p>
+                         {star && value !== "—" && <Star className="w-4 h-4 text-amber-500 fill-amber-500 -mt-1" />}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
 
-          {/* Contact + Pay */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Contact Details</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm">
-                <div className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-muted-foreground" />
-                  <span>{staff?.phone}</span>
-                </div>
-                {staff?.email && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground w-4 text-center">@</span>
-                    <span>{staff.email}</span>
-                  </div>
-                )}
-                {staff?.notes && (
-                  <div className="border-t pt-2 mt-2">
-                    <p className="text-xs text-muted-foreground mb-1">Notes</p>
-                    <p className="text-sm leading-relaxed">{staff.notes}</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <DollarSign className="w-4 h-4 text-muted-foreground" /> Compensation
+            {/* Recent Orders */}
+            <Card className="shadow-sm border-border/60">
+              <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                  <Wrench className="w-4 h-4 text-primary" /> Active & Recent Assignments
                 </CardTitle>
               </CardHeader>
-              <CardContent className="text-sm space-y-1.5">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Base Salary</span>
-                  <span className="font-medium">SAR {Number(staff?.baseSalary ?? 0).toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Commission</span>
-                  <span>{staff?.commissionPercent ?? 0}%</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Hire Date</span>
-                  <span>{staff?.hireDate ? new Date(staff.hireDate).toLocaleDateString("en-GB") : "—"}</span>
-                </div>
+              <CardContent className="p-0 overflow-auto">
+                {workOrders && (workOrders as any[]).length > 0 ? (
+                  <table className="w-full text-sm text-left">
+                     <thead className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold bg-background border-b border-border/50">
+                        <tr>
+                           <th className="px-4 py-2 font-medium">Order ID</th>
+                           <th className="px-4 py-2 font-medium">Vehicle</th>
+                           <th className="px-4 py-2 font-medium">Status</th>
+                        </tr>
+                     </thead>
+                     <tbody className="divide-y divide-border/40">
+                        {(workOrders as any[]).map((wo: any) => (
+                          <tr 
+                            key={wo.id}
+                            onClick={() => setLocation(`/admin/work-orders/${wo.id}`)}
+                            className="hover:bg-muted/40 cursor-pointer group transition-colors"
+                          >
+                             <td className="px-4 py-3 font-mono font-bold text-xs group-hover:text-primary transition-colors">{wo.orderNumber}</td>
+                             <td className="px-4 py-3">
+                                <div className="flex items-center gap-2">
+                                   <span className="font-mono text-xs px-1.5 py-0.5 bg-secondary text-secondary-foreground rounded border border-border/50">
+                                     {wo.vehicle?.plate}
+                                   </span>
+                                   <span className="text-xs text-muted-foreground capitalize">{wo.vehicle?.type}</span>
+                                </div>
+                             </td>
+                             <td className="px-4 py-3">
+                               <Badge variant="outline" className={`text-[9px] px-1.5 py-0 uppercase tracking-wider font-bold border ${STATUS_COLORS[wo.status] ?? "bg-zinc-100"}`}>
+                                 {wo.status?.replace(/_/g, " ")}
+                               </Badge>
+                             </td>
+                          </tr>
+                        ))}
+                     </tbody>
+                  </table>
+                ) : (
+                  <div className="p-8 text-center">
+                     <ClipboardList className="w-8 h-8 mx-auto text-muted-foreground/30 mb-2" />
+                     <p className="text-sm font-medium text-muted-foreground">No recent assignments.</p>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
 
-          {/* Recent Orders */}
-          {workOrders && (workOrders as any[]).length > 0 && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <ClipboardList className="w-4 h-4 text-muted-foreground" /> Recent Assignments
+          <div className="space-y-6">
+            {/* Contact Card */}
+            <Card className="shadow-sm border-border/60">
+              <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                  <User className="w-4 h-4 text-primary" /> Contact Details
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  {(workOrders as any[]).map((wo: any) => (
-                    <button
-                      key={wo.id}
-                      className="w-full text-left border rounded-md px-4 py-3 hover:bg-muted/50 hover:border-primary/30 transition-colors"
-                      onClick={() => setLocation(`/admin/work-orders/${wo.id}`)}
-                    >
-                      <div className="flex justify-between items-center">
-                        <div>
-                          <p className="font-medium text-sm font-mono">{wo.orderNumber}</p>
-                          <p className="text-xs text-muted-foreground">{wo.vehicle?.plate} · {wo.vehicle?.type}</p>
-                        </div>
-                        <Badge variant="outline" className="text-xs capitalize">{wo.status?.replace(/_/g, " ")}</Badge>
+              <CardContent className="pt-4 space-y-4">
+                <div className="flex items-center gap-3">
+                   <div className="w-8 h-8 rounded bg-muted flex items-center justify-center shrink-0 border border-border/50">
+                      <Phone className="w-4 h-4 text-muted-foreground" />
+                   </div>
+                   <div className="flex flex-col">
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Phone Number</span>
+                      <span className="font-mono text-sm font-bold">{staff?.phone || "—"}</span>
+                   </div>
+                </div>
+                
+                {staff?.email && (
+                   <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded bg-muted flex items-center justify-center shrink-0 border border-border/50">
+                         <span className="text-muted-foreground font-bold font-mono">@</span>
                       </div>
-                    </button>
-                  ))}
+                      <div className="flex flex-col">
+                         <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Email Address</span>
+                         <span className="font-medium text-sm">{staff.email}</span>
+                      </div>
+                   </div>
+                )}
+
+              </CardContent>
+            </Card>
+
+            {/* Compensation */}
+            <Card className="shadow-sm border-border/60">
+              <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                  <DollarSign className="w-4 h-4 text-primary" /> Contract Terms
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-4 space-y-3">
+                <div className="flex justify-between items-center py-1">
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Base Salary</span>
+                  <span className="font-mono font-bold">SAR {Number(staff?.baseSalary ?? 0).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between items-center py-1">
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Commission Rate</span>
+                  <Badge variant="outline" className="font-mono text-[10px] font-bold bg-background">{staff?.commissionPercent ?? 0}%</Badge>
+                </div>
+                <div className="flex justify-between items-center py-1 border-t border-border/50 pt-2 mt-1">
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Hire Date</span>
+                  <span className="font-mono text-xs font-semibold">{staff?.hireDate ? new Date(staff.hireDate).toLocaleDateString("en-GB") : "—"}</span>
                 </div>
               </CardContent>
             </Card>
-          )}
 
-          {/* Salary History */}
-          {salaries && (salaries as any[]).length > 0 && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-muted-foreground" /> Salary History
+            {/* Salary History */}
+            <Card className="shadow-sm border-border/60">
+              <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-primary" /> Payroll Log
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left py-1.5 text-muted-foreground font-medium text-xs">Period</th>
-                      <th className="text-right py-1.5 text-muted-foreground font-medium text-xs">Base</th>
-                      <th className="text-right py-1.5 text-muted-foreground font-medium text-xs">Bonus</th>
-                      <th className="text-right py-1.5 text-muted-foreground font-medium text-xs">Total</th>
-                      <th className="text-right py-1.5 text-muted-foreground font-medium text-xs">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(salaries as any[]).map((sal: any) => (
-                      <tr key={sal.id} className="border-b last:border-0">
-                        <td className="py-2">{sal.month}/{sal.year}</td>
-                        <td className="text-right py-2">SAR {Number(sal.baseSalary).toLocaleString()}</td>
-                        <td className="text-right py-2">SAR {Number(sal.bonus ?? 0).toLocaleString()}</td>
-                        <td className="text-right py-2 font-medium">SAR {Number(sal.totalAmount).toLocaleString()}</td>
-                        <td className="text-right py-2">
-                          <Badge variant="outline" className={`text-xs capitalize ${sal.status === "paid" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
-                            {sal.status}
-                          </Badge>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <CardContent className="p-0 overflow-auto">
+                {salaries && (salaries as any[]).length > 0 ? (
+                  <table className="w-full text-sm text-left">
+                     <thead className="text-[9px] text-muted-foreground uppercase tracking-widest font-bold bg-background border-b border-border/50">
+                        <tr>
+                           <th className="px-3 py-2">Period</th>
+                           <th className="px-3 py-2 text-right">Total Out</th>
+                           <th className="px-3 py-2 w-10"></th>
+                        </tr>
+                     </thead>
+                     <tbody className="divide-y divide-border/40 font-mono text-xs">
+                        {(salaries as any[]).map((sal: any) => (
+                          <tr key={sal.id} className="hover:bg-muted/20 transition-colors">
+                             <td className="px-3 py-2.5 font-bold">{sal.month}/{sal.year}</td>
+                             <td className="px-3 py-2.5 text-right font-medium">SAR {Number(sal.totalAmount).toLocaleString()}</td>
+                             <td className="px-3 py-2.5 text-right">
+                                <div className={`w-2 h-2 rounded-full inline-block ${sal.status === 'paid' ? 'bg-emerald-500' : 'bg-amber-500'}`}></div>
+                             </td>
+                          </tr>
+                        ))}
+                     </tbody>
+                  </table>
+                ) : (
+                  <div className="p-6 text-center">
+                     <span className="text-xs font-medium text-muted-foreground">No payroll records.</span>
+                  </div>
+                )}
               </CardContent>
             </Card>
-          )}
-        </>
+          </div>
+        </div>
       )}
     </div>
   );
