@@ -87,11 +87,11 @@ export default function Inventory() {
                     </span>
                     <span className="text-xs text-muted-foreground ml-1">/ {part.minStock}</span>
                   </TableCell>
-                  <TableCell className="text-right">SAR {part.buyPrice.toFixed(2)}</TableCell>
-                  <TableCell className="text-right font-medium">SAR {part.sellPrice.toFixed(2)}</TableCell>
+                  <TableCell className="text-right">SAR {Number(part.buyPrice).toFixed(2)}</TableCell>
+                  <TableCell className="text-right font-medium">SAR {Number(part.sellPrice).toFixed(2)}</TableCell>
                   <TableCell className="text-right">
                     <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20">
-                      {part.profitMargin?.toFixed(0)}%
+                      {Number(part.profitMargin ?? 0).toFixed(0)}%
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">

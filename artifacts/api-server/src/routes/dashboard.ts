@@ -103,7 +103,7 @@ router.get("/dashboard/mechanic-performance", async (_req, res): Promise<void> =
     const completedOrders = await db
       .select()
       .from(workOrdersTable)
-      .where(sql`${workOrdersTable.status} = 'delivered' AND ${m.id} = ANY(mechanic_ids::int[])`);
+      .where(sql`${workOrdersTable.status} = 'delivered' AND mechanic_ids::jsonb @> to_jsonb(${m.id}::int)`);
 
     const commissionPct = Number(m.commissionPercent || 0) / 100;
     const earnings = completedOrders.reduce((sum, o) => sum + Number(o.actualCost || 0) * commissionPct, 0);

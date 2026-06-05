@@ -13,7 +13,7 @@ async function enrichStaff(user: any) {
   const activeOrders = await db
     .select()
     .from(workOrdersTable)
-    .where(sql`${workOrdersTable.status} NOT IN ('delivered', 'cancelled') AND ${user.id} = ANY(mechanic_ids::int[])`);
+    .where(sql`${workOrdersTable.status} NOT IN ('delivered', 'cancelled') AND mechanic_ids::jsonb @> to_jsonb(${user.id}::int)`);
 
   return {
     ...user,
