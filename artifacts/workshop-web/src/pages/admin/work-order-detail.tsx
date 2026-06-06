@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft,
@@ -98,13 +99,16 @@ export default function WorkOrderDetail() {
   const updateStatus = useUpdateWorkOrderStatus();
   const approveOrder = useCustomerApproveWorkOrder();
   const updateCosts = useUpdateWorkOrder();
+  const updatePayment = useUpdateWorkOrder();
   const [laborInput, setLaborInput] = useState("");
   const [partsInput, setPartsInput] = useState("");
+  const [paymentStatusInput, setPaymentStatusInput] = useState("pending");
 
   useEffect(() => {
     if (wo) {
       setLaborInput(wo.laborCost ? sarToJod(Number(wo.laborCost)).toFixed(3) : "");
       setPartsInput(wo.partsCost ? sarToJod(Number(wo.partsCost)).toFixed(3) : "");
+      setPaymentStatusInput(wo.paymentStatus ?? "pending");
     }
   }, [wo?.id]);
 
@@ -136,6 +140,16 @@ export default function WorkOrderDetail() {
     }, {
       onSuccess: () => { toast({ title: t("workOrders:detail.toast.costsSaved") }); invalidate(); },
       onError: () => toast({ title: t("workOrders:detail.toast.costsFailed"), variant: "destructive" }),
+    });
+  };
+
+  const handleSavePayment = () => {
+    updatePayment.mutate({
+      id: workOrderId,
+      data: { paymentStatus: paymentStatusInput },
+    }, {
+      onSuccess: () => { toast({ title: t("workOrders:detail.toast.paymentSaved") }); invalidate(); },
+      onError: () => toast({ title: t("workOrders:detail.toast.paymentFailed"), variant: "destructive" }),
     });
   };
 
@@ -695,15 +709,50 @@ export default function WorkOrderDetail() {
                   </>
                 )}
 
-                {wo.paymentStatus && (
-                  <div className={`mt-4 p-3 rounded-md border flex items-center justify-between ${
-                    wo.paymentStatus === 'paid' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-500' :
-                    wo.paymentStatus === 'partial' ? 'bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-500' :
-                    'bg-muted border-border/60 text-muted-foreground'
-                  }`}>
-                    <span className="text-[9px] uppercase tracking-widest font-bold">{t("workOrders:detail.paymentStatusLabel")}</span>
-                    <span className="text-xs uppercase tracking-widest font-bold">{t(`workOrders:paymentStatus.${wo.paymentStatus}`)}</span>
+                {wo.status === "ready_for_delivery" ? (
+                  /* ── Editable payment status (ready_for_delivery only) ── */
+                  <div className="mt-4 space-y-3 pt-4 border-t border-border/50">
+                    <div className="rounded-md bg-emerald-500/8 border border-emerald-500/20 px-3 py-2">
+                      <p className="text-[10px] uppercase tracking-widest font-bold text-emerald-700 dark:text-emerald-400">
+                        {t("workOrders:detail.paymentEntry.hint")}
+                      </p>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
+                        {t("workOrders:detail.paymentStatusLabel")}
+                      </label>
+                      <Select value={paymentStatusInput} onValueChange={setPaymentStatusInput}>
+                        <SelectTrigger className="h-9 text-xs font-bold uppercase tracking-widest">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(["paid", "partial", "unpaid", "pending"] as const).map((s) => (
+                            <SelectItem key={s} value={s} className="text-xs font-bold uppercase tracking-widest">
+                              {t(`workOrders:paymentStatus.${s}`)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Button
+                      className="w-full h-9 text-[10px] font-black uppercase tracking-widest"
+                      onClick={handleSavePayment}
+                      disabled={updatePayment.isPending}
+                    >
+                      {updatePayment.isPending ? t("common:actions.saving") : t("workOrders:detail.paymentEntry.save")}
+                    </Button>
                   </div>
+                ) : (
+                  wo.paymentStatus && (
+                    <div className={`mt-4 p-3 rounded-md border flex items-center justify-between ${
+                      wo.paymentStatus === 'paid' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-500' :
+                      wo.paymentStatus === 'partial' ? 'bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-500' :
+                      'bg-muted border-border/60 text-muted-foreground'
+                    }`}>
+                      <span className="text-[9px] uppercase tracking-widest font-bold">{t("workOrders:detail.paymentStatusLabel")}</span>
+                      <span className="text-xs uppercase tracking-widest font-bold">{t(`workOrders:paymentStatus.${wo.paymentStatus}`)}</span>
+                    </div>
+                  )
                 )}
               </CardContent>
             </Card>

@@ -151,6 +151,10 @@ export default {
       estimate: "التقدير",
       finalTotal: "الإجمالي النهائي",
     },
+    paymentEntry: {
+      hint: "سجّل الدفع لإتمام التسليم",
+      save: "حفظ الدفع",
+    },
     toast: {
       statusAdvanced: "تم تقديم الحالة إلى {{status}}",
       statusFailed: "فشل تحديث الحالة",
@@ -161,6 +165,8 @@ export default {
       approvalFailed: "فشل تحديث الموافقة",
       costsSaved: "تم حفظ التكاليف",
       costsFailed: "فشل حفظ التكاليف",
+      paymentSaved: "تم تحديث حالة الدفع",
+      paymentFailed: "فشل تحديث الدفع",
     },
   },
 };

@@ -151,6 +151,10 @@ export default {
       estimate: "Estimate",
       finalTotal: "Final Total",
     },
+    paymentEntry: {
+      hint: "Record payment to finalise delivery",
+      save: "SAVE PAYMENT",
+    },
     toast: {
       statusAdvanced: "Status advanced to {{status}}",
       statusFailed: "Failed to update status",
@@ -161,6 +165,8 @@ export default {
       approvalFailed: "Failed to update approval",
       costsSaved: "Costs saved",
       costsFailed: "Failed to save costs",
+      paymentSaved: "Payment status updated",
+      paymentFailed: "Failed to update payment",
     },
   },
 };
