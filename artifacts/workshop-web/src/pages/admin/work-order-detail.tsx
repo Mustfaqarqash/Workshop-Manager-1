@@ -1,11 +1,12 @@
 import { useParams, Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDateTime } from "@/lib/format";
-import { sarToJod } from "@/lib/currency";
+import { sarToJod, jodToSar } from "@/lib/currency";
 import {
   useGetWorkOrder,
+  useUpdateWorkOrder,
   useUpdateWorkOrderStatus,
   useListWorkOrderParts,
   useCustomerApproveWorkOrder,
@@ -19,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft,
@@ -95,6 +97,16 @@ export default function WorkOrderDetail() {
 
   const updateStatus = useUpdateWorkOrderStatus();
   const approveOrder = useCustomerApproveWorkOrder();
+  const updateCosts = useUpdateWorkOrder();
+  const [laborInput, setLaborInput] = useState("");
+  const [partsInput, setPartsInput] = useState("");
+
+  useEffect(() => {
+    if (wo) {
+      setLaborInput(wo.laborCost ? sarToJod(Number(wo.laborCost)).toFixed(3) : "");
+      setPartsInput(wo.partsCost ? sarToJod(Number(wo.partsCost)).toFixed(3) : "");
+    }
+  }, [wo?.id]);
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: getGetWorkOrderQueryKey(workOrderId) });
@@ -108,6 +120,22 @@ export default function WorkOrderDetail() {
     updateStatus.mutate({ id: workOrderId, data: { status: next as any } }, {
       onSuccess: () => { toast({ title: t("workOrders:detail.toast.statusAdvanced", { status: t(`common:status.${next}`) }) }); invalidate(); },
       onError: () => toast({ title: t("workOrders:detail.toast.statusFailed"), variant: "destructive" }),
+    });
+  };
+
+  const handleSaveCosts = () => {
+    const labor = parseFloat(laborInput) || 0;
+    const parts = parseFloat(partsInput) || 0;
+    updateCosts.mutate({
+      id: workOrderId,
+      data: {
+        laborCost: jodToSar(labor),
+        partsCost: jodToSar(parts),
+        actualCost: jodToSar(labor + parts),
+      },
+    }, {
+      onSuccess: () => { toast({ title: t("workOrders:detail.toast.costsSaved") }); invalidate(); },
+      onError: () => toast({ title: t("workOrders:detail.toast.costsFailed"), variant: "destructive" }),
     });
   };
 
@@ -577,39 +605,104 @@ export default function WorkOrderDetail() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-5 space-y-4">
+                {/* Estimated cost — always read-only */}
                 <div className="flex justify-between items-center py-1">
                   <span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{t("workOrders:detail.estimated")}</span>
                   <span className="font-mono font-bold text-sm">
                     {wo.estimatedCost ? `${t("common:currency")} ${sarToJod(Number(wo.estimatedCost)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}` : "—"}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-1">
-                  <span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{t("common:labels.labor")}</span>
-                  <span className="font-mono font-medium text-sm text-muted-foreground">
-                    {wo.laborCost ? `${t("common:currency")} ${sarToJod(Number(wo.laborCost)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}` : "—"}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center py-1 border-b border-border/50 pb-4">
-                  <span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{t("common:labels.parts")}</span>
-                  <span className="font-mono font-medium text-sm text-muted-foreground">
-                    {wo.partsCost ? `${t("common:currency")} ${sarToJod(Number(wo.partsCost)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}` : "—"}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center pt-2">
-                  <span className="text-[10px] uppercase tracking-widest font-black text-foreground">{t("workOrders:detail.actualTotal")}</span>
-                  <span className="font-mono font-black text-lg text-primary">
-                    {wo.actualCost ? `${t("common:currency")} ${sarToJod(Number(wo.actualCost)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}` : "—"}
-                  </span>
-                </div>
-                
+
+                {wo.status === "ready_for_testing" ? (
+                  /* ── Editable cost entry (ready_for_testing only) ── */
+                  <>
+                    <div className="rounded-md bg-teal-500/8 border border-teal-500/20 px-3 py-2">
+                      <p className="text-[10px] uppercase tracking-widest font-bold text-teal-700 dark:text-teal-400">
+                        {t("workOrders:detail.costEntry.hint")}
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground flex items-center gap-1.5">
+                        {t("common:labels.labor")}
+                        <span className="text-[9px] normal-case font-normal text-muted-foreground/60">({t("common:currency")})</span>
+                      </label>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.001"
+                        value={laborInput}
+                        onChange={(e) => setLaborInput(e.target.value)}
+                        placeholder="0.000"
+                        className="font-mono text-sm h-9"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground flex items-center gap-1.5">
+                        {t("common:labels.parts")}
+                        <span className="text-[9px] normal-case font-normal text-muted-foreground/60">({t("common:currency")})</span>
+                      </label>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.001"
+                        value={partsInput}
+                        onChange={(e) => setPartsInput(e.target.value)}
+                        placeholder="0.000"
+                        className="font-mono text-sm h-9"
+                      />
+                    </div>
+
+                    <div className="flex justify-between items-center pt-3 border-t border-border/50">
+                      <span className="text-[10px] uppercase tracking-widest font-black text-foreground">{t("workOrders:detail.actualTotal")}</span>
+                      <span className="font-mono font-black text-lg text-primary">
+                        {((parseFloat(laborInput) || 0) + (parseFloat(partsInput) || 0)) > 0
+                          ? `${t("common:currency")} ${((parseFloat(laborInput) || 0) + (parseFloat(partsInput) || 0)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`
+                          : "—"}
+                      </span>
+                    </div>
+
+                    <Button
+                      className="w-full h-9 text-[10px] font-black uppercase tracking-widest mt-1"
+                      onClick={handleSaveCosts}
+                      disabled={updateCosts.isPending}
+                    >
+                      {updateCosts.isPending ? t("common:actions.saving") : t("workOrders:detail.costEntry.save")}
+                    </Button>
+                  </>
+                ) : (
+                  /* ── Read-only display for all other stages ── */
+                  <>
+                    <div className="flex justify-between items-center py-1">
+                      <span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{t("common:labels.labor")}</span>
+                      <span className="font-mono font-medium text-sm text-muted-foreground">
+                        {wo.laborCost ? `${t("common:currency")} ${sarToJod(Number(wo.laborCost)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}` : "—"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center py-1 border-b border-border/50 pb-4">
+                      <span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{t("common:labels.parts")}</span>
+                      <span className="font-mono font-medium text-sm text-muted-foreground">
+                        {wo.partsCost ? `${t("common:currency")} ${sarToJod(Number(wo.partsCost)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}` : "—"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center pt-2">
+                      <span className="text-[10px] uppercase tracking-widest font-black text-foreground">{t("workOrders:detail.actualTotal")}</span>
+                      <span className="font-mono font-black text-lg text-primary">
+                        {wo.actualCost ? `${t("common:currency")} ${sarToJod(Number(wo.actualCost)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}` : "—"}
+                      </span>
+                    </div>
+                  </>
+                )}
+
                 {wo.paymentStatus && (
                   <div className={`mt-4 p-3 rounded-md border flex items-center justify-between ${
                     wo.paymentStatus === 'paid' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-500' :
                     wo.paymentStatus === 'partial' ? 'bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-500' :
                     'bg-muted border-border/60 text-muted-foreground'
                   }`}>
-                     <span className="text-[9px] uppercase tracking-widest font-bold">{t("workOrders:detail.paymentStatusLabel")}</span>
-                     <span className="text-xs uppercase tracking-widest font-bold">{t(`workOrders:paymentStatus.${wo.paymentStatus}`)}</span>
+                    <span className="text-[9px] uppercase tracking-widest font-bold">{t("workOrders:detail.paymentStatusLabel")}</span>
+                    <span className="text-xs uppercase tracking-widest font-bold">{t(`workOrders:paymentStatus.${wo.paymentStatus}`)}</span>
                   </div>
                 )}
               </CardContent>

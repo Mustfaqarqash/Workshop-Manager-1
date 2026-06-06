@@ -82,6 +82,10 @@ export default {
     estimated: "Estimated",
     actualTotal: "Actual Total",
     paymentStatusLabel: "Payment Status",
+    costEntry: {
+      hint: "Enter actual labor & parts costs to finalise this order",
+      save: "SAVE COSTS",
+    },
     nextStatus: {
       new: "Start Inspection",
       under_inspection: "Send for Approval",
@@ -155,6 +159,8 @@ export default {
       approved: "Approved — repair can now begin",
       rejected: "Rejected — order has been cancelled",
       approvalFailed: "Failed to update approval",
+      costsSaved: "Costs saved",
+      costsFailed: "Failed to save costs",
     },
   },
 };

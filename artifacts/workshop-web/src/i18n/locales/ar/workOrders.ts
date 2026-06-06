@@ -82,6 +82,10 @@ export default {
     estimated: "المقدّر",
     actualTotal: "الإجمالي الفعلي",
     paymentStatusLabel: "حالة الدفع",
+    costEntry: {
+      hint: "أدخل تكاليف الأجور والقطع الفعلية لإنهاء هذا الطلب",
+      save: "حفظ التكاليف",
+    },
     nextStatus: {
       new: "بدء الفحص",
       under_inspection: "إرسال للموافقة",
@@ -155,6 +159,8 @@ export default {
       approved: "تمت الموافقة — يمكن بدء الإصلاح الآن",
       rejected: "تم الرفض — تم إلغاء الأمر",
       approvalFailed: "فشل تحديث الموافقة",
+      costsSaved: "تم حفظ التكاليف",
+      costsFailed: "فشل حفظ التكاليف",
     },
   },
 };
