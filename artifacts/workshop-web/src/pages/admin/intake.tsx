@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
@@ -9,12 +9,18 @@ import {
   useCreateVehicle,
   useListStaff,
   useCreateWorkOrder,
+  useListParts,
+  useAddWorkOrderPart,
+  useCreateInspection,
+  getListPartsQueryKey,
 } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth";
+import { sarToJod } from "@/lib/currency";
 import {
   Search,
   Check,
@@ -26,6 +32,10 @@ import {
   Plus,
   X,
   Wrench,
+  Package,
+  AlertCircle,
+  AlertTriangle,
+  Cpu,
 } from "lucide-react";
 
 const STEPS = [
@@ -33,7 +43,48 @@ const STEPS = [
   { icon: Car, key: "vehicle" },
   { icon: Users, key: "mechanic" },
   { icon: ClipboardList, key: "order" },
+  { icon: AlertCircle, key: "inspection" },
+  { icon: Package, key: "parts" },
 ];
+
+const CHECKLIST_ITEMS: Record<string, string[]> = {
+  vito: [
+    "engine_oil", "coolant", "brake_fluid", "air_filter", "fuel_filter",
+    "glow_plugs", "turbo", "egr_valve", "dpf", "transmission_fluid",
+    "brake_pads_front", "brake_pads_rear", "tires", "battery", "belts",
+    "suspension", "steering", "ac", "all_lights", "obd_fault_scan",
+  ],
+  sprinter: [
+    "engine_oil", "coolant", "brake_fluid", "air_filter", "fuel_filter",
+    "glow_plugs", "turbo", "egr_valve", "dpf", "transmission_fluid",
+    "brake_pads_front", "brake_pads_rear", "tires", "battery", "belts",
+    "suspension", "steering", "ac", "all_lights", "obd_fault_scan",
+    "rear_differential", "load_sensor", "leaf_springs", "sliding_door", "roof_condition",
+  ],
+  atego: [
+    "engine_oil", "coolant", "brake_fluid", "air_filter", "fuel_filter",
+    "glow_plugs", "turbo", "egr_valve", "dpf", "transmission_fluid",
+    "brake_pads_front", "brake_pads_rear", "tires", "battery", "belts",
+    "suspension", "steering", "ac", "all_lights", "obd_fault_scan",
+    "air_brake_system", "air_tanks", "exhaust_brake", "adblue_system", "tachograph",
+  ],
+};
+
+type ChecklistStatus = "ok" | "attention" | "repair";
+
+const STATUS_BUTTONS: { value: ChecklistStatus; cls: string; activeCls: string }[] = [
+  { value: "ok", cls: "hover:bg-emerald-100 hover:text-emerald-800 hover:border-emerald-300 text-muted-foreground", activeCls: "bg-emerald-500 text-white border-emerald-600 ring-1 ring-emerald-500/50" },
+  { value: "attention", cls: "hover:bg-amber-100 hover:text-amber-800 hover:border-amber-300 text-muted-foreground", activeCls: "bg-amber-500 text-white border-amber-600 ring-1 ring-amber-500/50" },
+  { value: "repair", cls: "hover:bg-red-100 hover:text-red-800 hover:border-red-300 text-muted-foreground", activeCls: "bg-destructive text-white border-destructive ring-1 ring-destructive/50" },
+];
+
+type PendingPart = {
+  partId: number;
+  name: string;
+  partNumber: string;
+  quantity: number;
+  unitPrice: number;
+};
 
 const SERVICE_TYPES = [
   "oil_change", "engine_service", "electrical", "ecu_programming",
@@ -48,7 +99,8 @@ const AVAILABILITY_COLORS: Record<string, string> = {
 };
 
 export default function Intake() {
-  const { t } = useTranslation(["intake", "common"]);
+  const { t } = useTranslation(["intake", "mechanic", "common"]);
+  const { user } = useAuth();
   const [step, setStep] = useState(1);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -84,6 +136,23 @@ export default function Intake() {
     estimatedDelivery: "",
   });
 
+  // Step 5 state (inspection / work performed)
+  const [checklist, setChecklist] = useState<Record<string, ChecklistStatus>>({});
+  const [diagnosisNotes, setDiagnosisNotes] = useState("");
+  const [repairNotes, setRepairNotes] = useState("");
+
+  // Step 6 state (parts)
+  const [partSearch, setPartSearch] = useState("");
+  const [showPartSearch, setShowPartSearch] = useState(false);
+  const [pendingParts, setPendingParts] = useState<PendingPart[]>([]);
+
+  // Submission state (parts + inspection are persisted after the order is created)
+  const [submitting, setSubmitting] = useState(false);
+  // Once the order is created we remember it so a retry never creates a duplicate;
+  // we only re-attempt the parts/inspection writes that have not yet succeeded.
+  const createdOrderRef = useRef<{ id: number; orderNumber: string } | null>(null);
+  const inspectionDoneRef = useRef(false);
+
   // Queries
   const { data: customers } = useListCustomers({ search: customerSearch, limit: 10 });
   const { data: vehicles } = useListVehicles(
@@ -91,11 +160,21 @@ export default function Intake() {
     { query: { enabled: !!selectedCustomer, queryKey: ["listVehicles", selectedCustomer?.id] } }
   );
   const { data: mechanics } = useListStaff({ role: "mechanic" });
+  const { data: partsResult } = useListParts(
+    { search: partSearch, limit: 10 },
+    { query: { enabled: showPartSearch && partSearch.length > 1, queryKey: getListPartsQueryKey({ search: partSearch, limit: 10 }) } }
+  );
 
   // Mutations
   const createCustomer = useCreateCustomer();
   const createVehicle = useCreateVehicle();
   const createWorkOrder = useCreateWorkOrder();
+  const addPart = useAddWorkOrderPart();
+  const createInspection = useCreateInspection();
+
+  // Inspection checklist depends on the selected vehicle type
+  const vehicleType = selectedVehicle?.type ?? "sprinter";
+  const checklistItems = CHECKLIST_ITEMS[vehicleType] ?? CHECKLIST_ITEMS.sprinter;
 
   const handleCreateCustomer = async () => {
     if (!newCustomer.fullName || !newCustomer.phone) {
@@ -134,29 +213,116 @@ export default function Intake() {
     });
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!selectedCustomer || !selectedVehicle) return;
-    createWorkOrder.mutate({
-      data: {
-        vehicleId: selectedVehicle.id,
-        customerId: selectedCustomer.id,
-        mechanicIds: selectedMechanicIds,
-        serviceTypes: order.serviceTypes,
-        customerComplaint: order.customerComplaint,
-        receptionNotes: order.receptionNotes,
-        priority: order.priority as any,
-        estimatedCost: order.estimatedCost ? Number(order.estimatedCost) : undefined,
-        paymentMethod: order.paymentMethod as any,
-        estimatedDelivery: order.estimatedDelivery || undefined,
-      } as any
-    }, {
-      onSuccess: (data: any) => {
+    setSubmitting(true);
+    try {
+      // Create the order once. On a retry after a partial failure we reuse the
+      // already-created order instead of creating a duplicate.
+      if (!createdOrderRef.current) {
+        const created = await new Promise<any>((resolve, reject) =>
+          createWorkOrder.mutate({
+            data: {
+              vehicleId: selectedVehicle.id,
+              customerId: selectedCustomer.id,
+              mechanicIds: selectedMechanicIds,
+              serviceTypes: order.serviceTypes,
+              customerComplaint: order.customerComplaint,
+              receptionNotes: order.receptionNotes,
+              priority: order.priority as any,
+              estimatedCost: order.estimatedCost ? Number(order.estimatedCost) : undefined,
+              paymentMethod: order.paymentMethod as any,
+              estimatedDelivery: order.estimatedDelivery || undefined,
+            } as any
+          }, { onSuccess: (d: any) => resolve(d), onError: reject })
+        );
+        createdOrderRef.current = { id: created.id, orderNumber: created.orderNumber };
+      }
+
+      const { id: workOrderId, orderNumber } = createdOrderRef.current;
+
+      // Persist any parts collected during intake. Each part is removed from
+      // pendingParts as soon as it succeeds, so a retry never re-adds it.
+      for (const p of [...pendingParts]) {
+        await new Promise<void>((resolve, reject) =>
+          addPart.mutate({
+            id: workOrderId,
+            data: { partId: p.partId, quantity: p.quantity, unitPrice: p.unitPrice } as any,
+          }, { onSuccess: () => resolve(), onError: reject })
+        );
+        setPendingParts((prev) => prev.filter((x) => x !== p));
+      }
+
+      // Persist the inspection / work performed, if anything was logged.
+      const hasInspection =
+        Object.keys(checklist).length > 0 || diagnosisNotes.trim() !== "" || repairNotes.trim() !== "";
+      if (hasInspection && !inspectionDoneRef.current) {
+        await new Promise<void>((resolve, reject) =>
+          createInspection.mutate({
+            data: {
+              workOrderId,
+              mechanicId: selectedMechanicIds[0] ?? user?.id ?? 0,
+              checklist,
+              diagnosisNotes,
+              repairNotes,
+              photos: [],
+            } as any,
+          }, { onSuccess: () => resolve(), onError: reject })
+        );
+        inspectionDoneRef.current = true;
+      }
+
+      queryClient.invalidateQueries({ queryKey: ["listWorkOrders"] });
+      toast({ title: t("intake:toast.workOrderInitiated", { number: orderNumber }) });
+      setLocation(`/admin/work-orders/${workOrderId}`);
+    } catch {
+      // If the order itself was created but a follow-up write failed, the order
+      // is not lost: send the user to it and tell them what still needs adding.
+      if (createdOrderRef.current) {
         queryClient.invalidateQueries({ queryKey: ["listWorkOrders"] });
-        toast({ title: t("intake:toast.workOrderInitiated", { number: data.orderNumber }) });
-        setLocation(`/admin/work-orders/${data.id}`);
-      },
-      onError: () => toast({ title: t("intake:toast.workOrderFailed"), variant: "destructive" }),
+        const { id, orderNumber } = createdOrderRef.current;
+        toast({
+          title: t("intake:toast.workOrderPartialFailure", { number: orderNumber }),
+          variant: "destructive",
+        });
+        setLocation(`/admin/work-orders/${id}`);
+      } else {
+        toast({ title: t("intake:toast.workOrderFailed"), variant: "destructive" });
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleChecklistToggle = (item: string, status: ChecklistStatus) => {
+    setChecklist(prev => ({ ...prev, [item]: status }));
+  };
+
+  const addPendingPart = (part: any) => {
+    setPendingParts(prev => {
+      const existing = prev.find(p => p.partId === part.id);
+      if (existing) {
+        return prev.map(p => p.partId === part.id ? { ...p, quantity: p.quantity + 1 } : p);
+      }
+      return [...prev, {
+        partId: part.id,
+        name: part.name,
+        partNumber: part.partNumber,
+        quantity: 1,
+        unitPrice: Number(part.sellPrice),
+      }];
     });
+    setPartSearch("");
+    setShowPartSearch(false);
+    toast({ title: t("mechanic:toast.partAssigned", { name: part.name }) });
+  };
+
+  const updatePendingQty = (partId: number, quantity: number) => {
+    setPendingParts(prev => prev.map(p => p.partId === partId ? { ...p, quantity: Math.max(1, quantity) } : p));
+  };
+
+  const removePendingPart = (partId: number) => {
+    setPendingParts(prev => prev.filter(p => p.partId !== partId));
   };
 
   const toggleService = (s: string) => {
@@ -665,12 +831,267 @@ export default function Intake() {
 
             <div className="flex justify-between pt-6 border-t border-border/40">
               <Button variant="outline" onClick={() => setStep(3)} className="font-bold uppercase tracking-widest text-[11px] h-11 rounded-sm">{t("intake:back")}</Button>
-              <Button 
-                onClick={handleSubmit} 
-                disabled={createWorkOrder.isPending || order.serviceTypes.length === 0}
+              <Button
+                onClick={() => setStep(5)}
+                disabled={order.serviceTypes.length === 0}
+                className="font-bold uppercase tracking-widest text-[11px] h-11 rounded-sm shadow-sm"
+              >
+                {t("intake:continue")} <ChevronRight className="w-4 h-4 ms-1 rtl-mirror" />
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Step 5: Inspection & Work Performed */}
+        {step === 5 && (
+          <div className="space-y-6 animate-in slide-in-from-bottom-4 fade-in duration-300">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <h2 className="text-lg font-extrabold tracking-tight flex items-center gap-2 uppercase">
+                 <span className="bg-primary/10 text-primary w-6 h-6 flex items-center justify-center rounded-sm text-sm">5</span>
+                 {t("intake:step5.title")}
+              </h2>
+              <Badge variant="outline" className="font-bold text-[10px] uppercase tracking-widest py-1 px-2.5 border-primary/30 text-primary bg-primary/5 rounded-sm capitalize">
+                {vehicleType}
+              </Badge>
+            </div>
+
+            <p className="text-xs font-medium text-muted-foreground -mt-2">{t("intake:step5.optionalHint")}</p>
+
+            {/* Technical notes */}
+            <Card className="shadow-sm border-border/60 rounded-sm overflow-hidden">
+              <div className="bg-muted/30 px-5 py-3 border-b border-border/60 flex items-center gap-2">
+                <Cpu className="w-4 h-4 text-primary" />
+                <span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{t("mechanic:detail.technicalNotes")}</span>
+              </div>
+              <CardContent className="p-5 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground block mb-2">{t("mechanic:detail.diagnostics")}</label>
+                  <textarea
+                    className="w-full min-h-[120px] rounded-sm border border-border/60 p-4 text-sm font-medium bg-background resize-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-primary focus-visible:outline-none shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]"
+                    placeholder={t("mechanic:detail.diagnosticsPlaceholder")}
+                    value={diagnosisNotes}
+                    onChange={e => setDiagnosisNotes(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground block mb-2">{t("mechanic:detail.repairExecution")}</label>
+                  <textarea
+                    className="w-full min-h-[120px] rounded-sm border border-border/60 p-4 text-sm font-medium bg-background resize-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-primary focus-visible:outline-none shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]"
+                    placeholder={t("mechanic:detail.repairPlaceholder")}
+                    value={repairNotes}
+                    onChange={e => setRepairNotes(e.target.value)}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Multipoint inspection */}
+            <Card className="shadow-sm border-border/60 rounded-sm overflow-hidden">
+              <div className="bg-muted/30 px-5 py-3 border-b border-border/60 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-primary" />
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{t("mechanic:inspection.title")}</span>
+                </div>
+                <span className="font-mono text-[10px] font-bold text-muted-foreground bg-background px-2 py-0.5 rounded-sm border border-border/50">
+                  {t("mechanic:inspection.checked", { done: Object.keys(checklist).length, total: checklistItems.length })}
+                </span>
+              </div>
+              <CardContent className="p-0">
+                <div className="divide-y divide-border/50">
+                  {checklistItems.map(item => {
+                    const status = checklist[item];
+                    return (
+                      <div key={item} className={`flex items-center justify-between gap-3 px-5 py-3 transition-colors ${
+                        status === "ok" ? "bg-emerald-50/40 dark:bg-emerald-950/20" :
+                        status === "attention" ? "bg-amber-50/40 dark:bg-amber-950/20" :
+                        status === "repair" ? "bg-red-50/40 dark:bg-red-950/20" :
+                        "hover:bg-muted/30"
+                      }`}>
+                        <span className="text-xs font-bold uppercase tracking-wider text-foreground">
+                          {t(`mechanic:checklist.${item}`, item.replace(/_/g, " "))}
+                        </span>
+                        <div className="flex gap-1.5 bg-background p-1.5 rounded-md border border-border shadow-sm shrink-0">
+                          {STATUS_BUTTONS.map(btn => {
+                            const isActive = status === btn.value;
+                            return (
+                              <button
+                                key={btn.value}
+                                onClick={() => handleChecklistToggle(item, btn.value)}
+                                className={`text-[9px] px-3 py-1.5 rounded font-extrabold uppercase tracking-widest border border-transparent transition-all ${
+                                  isActive ? btn.activeCls : btn.cls
+                                }`}
+                              >
+                                {t(`mechanic:statusButtons.${btn.value}`)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            <div className="flex justify-between pt-6 border-t border-border/40">
+              <Button variant="outline" onClick={() => setStep(4)} className="font-bold uppercase tracking-widest text-[11px] h-11 rounded-sm">{t("intake:back")}</Button>
+              <Button onClick={() => setStep(6)} className="font-bold uppercase tracking-widest text-[11px] h-11 rounded-sm shadow-sm">
+                {t("intake:continue")} <ChevronRight className="w-4 h-4 ms-1 rtl-mirror" />
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Step 6: Parts */}
+        {step === 6 && (
+          <div className="space-y-6 animate-in slide-in-from-bottom-4 fade-in duration-300">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <h2 className="text-lg font-extrabold tracking-tight flex items-center gap-2 uppercase">
+                 <span className="bg-primary/10 text-primary w-6 h-6 flex items-center justify-center rounded-sm text-sm">6</span>
+                 {t("intake:step6.title")}
+              </h2>
+              <Badge variant="outline" className="font-bold text-[10px] uppercase tracking-widest font-mono py-1 px-2.5 rounded-sm">
+                {pendingParts.length} {t("intake:step6.added")}
+              </Badge>
+            </div>
+
+            <p className="text-xs font-medium text-muted-foreground -mt-2">{t("intake:step6.optionalHint")}</p>
+
+            <Card className="shadow-sm border-border/60 rounded-sm overflow-hidden">
+              <div className="bg-muted/30 px-5 py-3 border-b border-border/60 flex flex-row items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Package className="w-4 h-4 text-primary" />
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{t("mechanic:parts.title")}</span>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className={`h-8 text-[10px] font-extrabold tracking-widest px-4 uppercase shadow-sm transition-colors ${showPartSearch ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90' : 'hover:bg-muted'}`}
+                  onClick={() => setShowPartSearch(!showPartSearch)}
+                >
+                  <Plus className={`w-3.5 h-3.5 me-1.5 transition-transform ${showPartSearch ? 'rotate-45' : ''}`} />
+                  {t("mechanic:parts.requisition")}
+                </Button>
+              </div>
+              <CardContent className="p-0">
+                {showPartSearch && (
+                  <div className="p-5 bg-muted/20 border-b border-border animate-in slide-in-from-top-2 duration-300">
+                    <div className="relative shadow-sm">
+                      <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        className="ps-9 h-11 bg-background border-border/60 font-mono text-sm uppercase placeholder:normal-case rounded-sm"
+                        placeholder={t("mechanic:parts.searchPlaceholder")}
+                        value={partSearch}
+                        onChange={e => setPartSearch(e.target.value)}
+                        autoFocus
+                      />
+                    </div>
+                    {partSearch.length > 1 && (
+                      <div className="mt-3 border border-border/80 rounded-sm overflow-hidden bg-card shadow-lg">
+                        {partsResult && partsResult.length > 0 ? (
+                          partsResult.slice(0, 5).map((part: any) => (
+                            <div
+                              key={part.id}
+                              className="w-full flex items-center justify-between p-4 hover:bg-muted/50 border-b border-border/50 last:border-0 transition-colors"
+                            >
+                              <div className="flex flex-col">
+                                <span className="font-extrabold text-sm text-foreground uppercase">{part.name}</span>
+                                <div className="flex items-center gap-3 mt-1.5">
+                                  <span className="text-[10px] font-mono tracking-widest text-foreground font-bold bg-muted px-2 py-0.5 rounded-sm border border-border/50">{part.partNumber}</span>
+                                  <span className="text-[10px] uppercase font-bold text-muted-foreground">{part.brand}</span>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-5">
+                                <span className={`font-mono font-bold text-xs ${part.quantityInStock <= 0 ? 'text-destructive' : part.isLowStock ? 'text-amber-500' : 'text-emerald-500'}`}>
+                                  {t("mechanic:parts.inStock", { count: part.quantityInStock })}
+                                </span>
+                                <Button
+                                  size="sm"
+                                  onClick={() => addPendingPart(part)}
+                                  disabled={part.quantityInStock <= 0}
+                                  className="font-extrabold text-[10px] tracking-widest h-8 px-4 uppercase shadow-sm"
+                                >
+                                  {t("mechanic:parts.add")}
+                                </Button>
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="p-6 text-center text-sm font-medium text-muted-foreground">
+                            {t("mechanic:parts.noMatching")}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {pendingParts.length > 0 ? (
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="bg-muted/30">
+                        <th className="text-start p-4 text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">{t("mechanic:parts.componentRef")}</th>
+                        <th className="text-center p-4 text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">{t("mechanic:parts.qty")}</th>
+                        <th className="text-end p-4 text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">{t("intake:step6.lineTotal")}</th>
+                        <th className="w-12 p-4"></th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/50">
+                      {pendingParts.map(p => (
+                        <tr key={p.partId} className="hover:bg-muted/20 transition-colors">
+                          <td className="p-4">
+                            <div className="flex flex-col">
+                              <span className="font-bold text-sm text-foreground uppercase">{p.name}</span>
+                              <span className="text-[10px] font-mono text-muted-foreground tracking-widest mt-1 font-bold">{p.partNumber}</span>
+                            </div>
+                          </td>
+                          <td className="p-4 text-center">
+                            <Input
+                              type="number"
+                              min={1}
+                              value={p.quantity}
+                              onChange={e => updatePendingQty(p.partId, parseInt(e.target.value) || 1)}
+                              className="h-9 w-20 mx-auto text-center font-mono font-bold rounded-sm bg-background border-border/60"
+                            />
+                          </td>
+                          <td className="p-4 text-end font-mono font-bold text-sm">
+                            {`${t("common:currency")} ${sarToJod(p.unitPrice * p.quantity).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`}
+                          </td>
+                          <td className="p-4 text-end">
+                            <Button variant="ghost" size="icon" onClick={() => removePendingPart(p.partId)} className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-muted/20 border-t border-border/60">
+                        <td colSpan={2} className="p-4 text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">{t("intake:step6.partsTotal")}</td>
+                        <td className="p-4 text-end font-mono font-extrabold text-sm text-foreground">
+                          {`${t("common:currency")} ${sarToJod(pendingParts.reduce((sum, p) => sum + p.unitPrice * p.quantity, 0)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`}
+                        </td>
+                        <td></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                ) : (
+                  <div className="flex flex-col items-center justify-center p-12 text-center text-muted-foreground bg-card">
+                    <Package className="w-10 h-10 mb-4 opacity-20" />
+                    <span className="text-sm font-bold uppercase tracking-widest">{t("mechanic:parts.noParts")}</span>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <div className="flex justify-between pt-6 border-t border-border/40">
+              <Button variant="outline" onClick={() => setStep(5)} className="font-bold uppercase tracking-widest text-[11px] h-11 rounded-sm">{t("intake:back")}</Button>
+              <Button
+                onClick={handleSubmit}
+                disabled={submitting || order.serviceTypes.length === 0}
                 className="font-bold uppercase tracking-widest text-[11px] h-11 rounded-sm shadow-md"
               >
-                {createWorkOrder.isPending ? t("intake:step4.initializing") : t("intake:step4.generate")}
+                {submitting ? t("intake:step4.initializing") : t("intake:step4.generate")}
               </Button>
             </div>
           </div>

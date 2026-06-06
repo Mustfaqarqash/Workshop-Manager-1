@@ -11,6 +11,8 @@ export default {
     vehicle: "بيانات المركبة",
     mechanic: "الفني",
     order: "أمر العمل",
+    inspection: "الفحص",
+    parts: "القطع",
   },
   customerType: {
     individual: "فرد",
@@ -99,6 +101,17 @@ export default {
     initializing: "جارٍ التهيئة...",
     generate: "إنشاء أمر العمل",
   },
+  step5: {
+    title: "الفحص والعمل المنجز",
+    optionalHint: "اختياري. يمكنك تسجيل قائمة الفحص والعمل المنجز الآن، أو تركها للفني.",
+  },
+  step6: {
+    title: "القطع",
+    added: "مضافة",
+    optionalHint: "اختياري. أضف أي قطع مستخدمة أو مطلوبة لأمر العمل هذا.",
+    lineTotal: "إجمالي البند",
+    partsTotal: "إجمالي القطع",
+  },
   toast: {
     namePhoneRequired: "الاسم والهاتف مطلوبان.",
     vehicleRequired: "النوع والسنة واللوحة مطلوبة.",
@@ -108,5 +121,6 @@ export default {
     vehicleFailed: "فشل إضافة المركبة",
     workOrderInitiated: "تم بدء أمر العمل {{number}}",
     workOrderFailed: "فشل إنشاء أمر العمل",
+    workOrderPartialFailure: "تم إنشاء أمر العمل {{number}}، لكن تعذّر حفظ بعض القطع أو ملاحظات الفحص. يرجى إضافتها من صفحة أمر العمل.",
   },
 };

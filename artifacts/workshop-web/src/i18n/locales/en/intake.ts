@@ -11,6 +11,8 @@ export default {
     vehicle: "Vehicle Data",
     mechanic: "Operator",
     order: "Work Order",
+    inspection: "Inspection",
+    parts: "Parts",
   },
   customerType: {
     individual: "Individual",
@@ -99,6 +101,17 @@ export default {
     initializing: "INITIALIZING...",
     generate: "GENERATE WORK ORDER",
   },
+  step5: {
+    title: "Inspection & Work",
+    optionalHint: "Optional. Log the inspection checklist and work performed now, or leave it for the mechanic.",
+  },
+  step6: {
+    title: "Parts",
+    added: "ADDED",
+    optionalHint: "Optional. Add any parts used or required for this work order.",
+    lineTotal: "Line Total",
+    partsTotal: "Parts Total",
+  },
   toast: {
     namePhoneRequired: "Name and phone are required.",
     vehicleRequired: "Type, year and plate are required.",
@@ -108,5 +121,6 @@ export default {
     vehicleFailed: "Failed to add vehicle",
     workOrderInitiated: "Work order {{number}} initiated",
     workOrderFailed: "Failed to create work order",
+    workOrderPartialFailure: "Work order {{number}} created, but some parts or inspection notes could not be saved. Please add them from the work order page.",
   },
 };

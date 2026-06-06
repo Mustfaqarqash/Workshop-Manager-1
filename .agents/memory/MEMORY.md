@@ -1,2 +1,3 @@
 - [Inventory CRUD & sorting patterns](inventory-crud-sorting.md) — PartDialog uses useEffect (not useMemo) for form sync; SortTh local component + useMemo sort in each page file.
 - [Currency conversion](currency.md) — Fixed rate: 1 SAR = 0.709/3.75 JOD; utilities in src/lib/currency.ts; CurrencyConverter widget in src/components/currency-converter.tsx.
+- [Post-create child writes](post-create-child-writes.md) — entities needing a parent id (parts, inspections) collected in local state during a create wizard and persisted after; make retries idempotent to avoid duplicate parents.

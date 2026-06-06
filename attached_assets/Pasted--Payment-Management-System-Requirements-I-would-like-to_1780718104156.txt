@@ -1,0 +1,69 @@
+# Payment Management System Requirements
+
+I would like to enhance the payment management system in the application with the following features:
+
+## Work Order Payment Management
+
+1. Add the ability to record the **Total Amount** for each Work Order.
+2. Add a **Paid Amount** field and support multiple payments for the same Work Order.
+3. Automatically calculate the **Remaining Amount** based on the sum of all recorded payments.
+4. Add a **Payment Status** field with the following values:
+
+   * Unpaid
+   * Partially Paid
+   * Paid
+
+## Payment History
+
+Create a payment history for each Work Order that includes:
+
+* Payment Amount
+* Payment Date
+* Payment Method
+* Notes
+
+## Customer Profile Financial Section
+
+Add a financial section within the Customer Profile displaying:
+
+* Total value of all Work Orders
+* Total amount paid
+* Total outstanding balance
+* Number of fully paid Work Orders
+* Number of partially paid Work Orders
+* Number of unpaid Work Orders
+
+## Customer Work Orders Table
+
+Add a table inside the Customer Profile that displays:
+
+* Work Order Number
+* Total Amount
+* Paid Amount
+* Remaining Amount
+* Payment Status
+
+## Work Order Payment Details
+
+When opening or selecting a Work Order, display all related payment records and their details.
+
+## Financial Dashboard
+
+Add a financial dashboard that provides:
+
+* Total collected revenue
+* Total outstanding balances
+* Customers with outstanding balances
+* Top customers with the highest debt
+
+## Automation Requirements
+
+All financial values and payment statuses must be automatically updated whenever a payment is added, edited, or deleted, ensuring data consistency and accuracy throughout the entire system.
+
+## Additional Requirements
+
+* Support partial payments and multiple payments per Work Order.
+* Maintain a complete audit trail of all payment transactions.
+* Ensure all financial summaries are calculated dynamically from payment records.
+* Display currency values consistently across the application.
+* Design the system to be scalable and suitable for future accounting and reporting features.
