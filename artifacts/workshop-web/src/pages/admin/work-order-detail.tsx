@@ -34,6 +34,7 @@ import {
   ThumbsDown,
   FileText,
   DollarSign,
+  Printer,
 } from "lucide-react";
 
 const STATUS_FLOW = [
@@ -212,6 +213,11 @@ export default function WorkOrderDetail() {
               CANCEL
             </Button>
           )}
+          <Link href={`/admin/work-orders/${workOrderId}/invoice`}>
+            <Button variant="outline" className="font-bold text-xs tracking-wider border-border/60">
+              <Printer className="w-3.5 h-3.5 mr-1.5" /> INVOICE
+            </Button>
+          </Link>
           {nextStatus && !isCancelled && !isDelivered && wo.status !== "awaiting_approval" && (
             <Button onClick={handleStatusAdvance} disabled={updateStatus.isPending} className="font-bold text-xs tracking-wider shadow-sm">
               {NEXT_STATUS_LABEL[wo.status]} <ArrowRight className="w-3.5 h-3.5 ml-1.5" />

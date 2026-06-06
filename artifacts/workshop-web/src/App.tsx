@@ -15,6 +15,7 @@ import AdminDashboard from "@/pages/admin/dashboard";
 import MechanicDashboard from "@/pages/mechanic/dashboard";
 import WorkOrders from "@/pages/admin/work-orders";
 import WorkOrderDetail from "@/pages/admin/work-order-detail";
+import Invoice from "@/pages/admin/invoice";
 import Customers from "@/pages/admin/customers";
 import CustomerDetail from "@/pages/admin/customer-detail";
 import Vehicles from "@/pages/admin/vehicles";
@@ -44,7 +45,6 @@ function ProtectedRoute({ component: Component, allowedRoles }: { component: any
       if (!user) {
         setLocation("/login");
       } else if (allowedRoles && !allowedRoles.includes(user.role)) {
-        // Redirect to their respective dashboard if they try to access an unauthorized route
         if (user.role === 'admin' || (user.role as string) === 'receptionist') {
           setLocation("/admin/dashboard");
         } else {
@@ -63,7 +63,7 @@ function ProtectedRoute({ component: Component, allowedRoles }: { component: any
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return null; // Will redirect in useEffect
+    return null;
   }
 
   return (
@@ -71,6 +71,28 @@ function ProtectedRoute({ component: Component, allowedRoles }: { component: any
       <Component />
     </AppLayout>
   );
+}
+
+// Invoice route — auth-gated but no AppLayout (full-page print view)
+function InvoiceRoute({ allowedRoles }: { allowedRoles?: string[] }) {
+  const { user, isLoading } = useAuth();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && !user) setLocation("/login");
+  }, [user, isLoading, setLocation]);
+
+  if (isLoading || !user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-white">
+        <div className="animate-spin h-8 w-8 border-4 border-zinc-900 border-t-transparent rounded-full"></div>
+      </div>
+    );
+  }
+
+  if (allowedRoles && !allowedRoles.includes(user.role)) return null;
+
+  return <Invoice />;
 }
 
 function Router() {
@@ -104,6 +126,9 @@ function Router() {
           useEffect(() => setLocation("/admin/intake"), [setLocation]);
           return null;
         }}
+      </Route>
+      <Route path="/admin/work-orders/:id/invoice">
+        <InvoiceRoute allowedRoles={['admin', 'receptionist']} />
       </Route>
       <Route path="/admin/work-orders/:id">
         <ProtectedRoute component={WorkOrderDetail} allowedRoles={['admin', 'receptionist']} />
