@@ -76,7 +76,7 @@ export default function Login() {
             <Wrench className="text-primary w-7 h-7 relative z-10" />
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
-            WorkshopOS
+            {t("common:appName")}
           </h1>
           <div className="flex items-center gap-2 mt-2 px-3 py-1 bg-muted rounded-full border border-border/50 shadow-sm">
             <LockKeyhole className="w-3.5 h-3.5 text-muted-foreground" />

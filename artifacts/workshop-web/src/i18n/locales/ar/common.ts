@@ -1,5 +1,5 @@
 export default {
-  appName: "WorkshopOS",
+  appName: "مركز اياد قرقش",
   authorizedAccess: "الدخول للمصرح لهم فقط",
   language: "اللغة",
   english: "English",

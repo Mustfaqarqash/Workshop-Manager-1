@@ -118,7 +118,7 @@ export default function Invoice() {
                   <Wrench className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h1 className="text-xl font-extrabold tracking-tight leading-none">WorkshopOS</h1>
+                  <h1 className="text-xl font-extrabold tracking-tight leading-none">{t("common:appName")}</h1>
                   <p className="text-orange-400 text-[11px] font-bold tracking-widest uppercase mt-0.5">
                     {t("invoice:header.specialist")}
                   </p>
@@ -362,7 +362,7 @@ export default function Invoice() {
               <p>{t("invoice:footer.terms2")}</p>
             </div>
             <div className="text-center sm:text-end space-y-0.5 font-mono">
-              <p className="font-bold text-zinc-500">WorkshopOS</p>
+              <p className="font-bold text-zinc-500">{t("common:appName")}</p>
               <p>{t("invoice:footer.generated")}: {formatDate(new Date())}</p>
               <p className="text-[10px]">{t("invoice:footer.invoiceRef")}: {wo.orderNumber}</p>
             </div>
