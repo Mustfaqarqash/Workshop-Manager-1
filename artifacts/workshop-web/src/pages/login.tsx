@@ -87,10 +87,10 @@ export default function Login() {
           </div>
         </div>
 
-        <div className="bg-card p-8 rounded-xl shadow-2xl border border-border/60 relative overflow-hidden backdrop-blur-xl">
-          <div className="absolute top-0 left-0 w-full h-1 bg-primary/20"></div>
+        <div className="bg-card p-8 rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-border/60 relative overflow-hidden backdrop-blur-xl">
+          <div className="absolute top-0 left-0 w-full h-1 bg-primary"></div>
           
-          <form onSubmit={handleSubmit} className="space-y-5 relative z-10">
+          <form onSubmit={handleSubmit} className="space-y-6 relative z-10">
             <div className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="identifier" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("auth:operatorId")}</Label>

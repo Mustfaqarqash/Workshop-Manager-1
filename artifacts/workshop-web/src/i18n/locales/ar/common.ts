@@ -59,6 +59,8 @@ export default {
     price: "السعر",
     amount: "المبلغ",
     description: "الوصف",
+    labor: "العمالة",
+    parts: "القطع",
     role: "الدور",
     createdAt: "تاريخ الإنشاء",
     updatedAt: "آخر تحديث",
@@ -89,6 +91,14 @@ export default {
     customer: "عميل",
   },
   currency: "د.أ",
+  currencyConverter: {
+    title: "تحويل العملة",
+    reset: "إعادة تعيين",
+    sar: "ريال سعودي (SAR)",
+    jod: "دينار أردني (JOD)",
+    rate: "1 ريال = {{rate}} دينار",
+    pegRate: "سعر ثابت",
+  },
   units: {
     km: "كم",
   },

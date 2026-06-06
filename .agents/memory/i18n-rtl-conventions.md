@@ -25,6 +25,14 @@ Full EN/AR support is built with react-i18next. Switching language toggles `<htm
 ## Untranslated by design
 Brand "WorkshopOS", vehicle models (Vito/Sprinter/Atego), VIN/plate/engine numbers, raw numeric data.
 
+## Subagent redesigns silently break i18n keys
+- **Lesson:** when delegating UI work (esp. parallel DESIGN subagents), they frequently call `t("ns:some.key")` for keys that don't exist in the locale files, rendering raw dotted keys in the UI. Typecheck does NOT catch this (keys are plain strings).
+- **How to detect reliably:** evaluate each locale object literal and resolve the dotted path. A grep on the *leaf* key name produces both false positives (same leaf in another sub-object) and false negatives. Working approach: strip `export default`, `eval("(" + body + ")")` each `en/<ns>.ts` + `ar/<ns>.ts`, extract `t("ns:dotted.path")` from changed files, and check `resolve(obj, path) !== undefined` for BOTH languages.
+- Always add missing keys to EN and AR together to preserve parity.
+
+## Exchange rate vs currency amount decimals
+- The peg-rate badge in `currency-converter.tsx` shows `SAR_TO_JOD.toFixed(4)` (4 dp) on purpose — that is an exchange rate, NOT a money amount. The 3-decimal (fils) rule applies only to displayed JOD *amounts*. Do not "fix" the rate to 3 dp.
+
 ## Verification
 - Inner pages redirect to `/login` without a session, so screenshots of authed pages aren't possible from preview — verify via `pnpm --filter @workspace/workshop-web run typecheck` + a clean browser console on fresh load instead.
 - Transient HMR ReferenceErrors (e.g. "formatDate is not defined") during rapid edits are stale; confirm against the final reload timestamp, not mid-edit ones.

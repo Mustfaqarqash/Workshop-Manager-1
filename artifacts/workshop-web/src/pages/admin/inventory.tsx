@@ -22,7 +22,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import {
   PackageSearch, Search, AlertTriangle, Plus, Edit, Trash2,
-  ChevronUp, ChevronDown,
+  ChevronUp, ChevronDown, Package
 } from "lucide-react";
 
 type SortDir = "asc" | "desc";
@@ -35,16 +35,16 @@ function SortTh({
 }) {
   const active = sortKey === col;
   return (
-    <th className={`px-4 py-3 font-medium ${className}`}>
+    <th className={`px-4 py-2.5 font-semibold text-muted-foreground uppercase tracking-wider text-[11px] ${className}`}>
       <button
         onClick={() => onSort(col)}
-        className="flex items-center gap-1 hover:text-foreground transition-colors w-full group/sort"
+        className="flex items-center gap-1 hover:text-foreground transition-colors w-full group/sort focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-sm"
       >
         <span className="flex-1 text-start">{children}</span>
-        <span className={`transition-opacity ${active ? "opacity-100 text-primary" : "opacity-0 group-hover/sort:opacity-40"}`}>
+        <span className={`transition-all duration-200 ${active ? "opacity-100 text-primary" : "opacity-0 group-hover/sort:opacity-40"}`}>
           {active && sortDir === "desc"
-            ? <ChevronDown className="w-3 h-3" />
-            : <ChevronUp className="w-3 h-3" />}
+            ? <ChevronDown className="w-3.5 h-3.5" />
+            : <ChevronUp className="w-3.5 h-3.5" />}
         </span>
       </button>
     </th>
@@ -77,7 +77,6 @@ function PartDialog({
   const createPart = useCreatePart();
   const updatePart = useUpdatePart();
 
-  // Sync form when dialog opens
   useEffect(() => {
     if (!open) return;
     if (isEdit && part) {
@@ -95,7 +94,6 @@ function PartDialog({
     } else {
       setForm(EMPTY_FORM);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, part?.id]);
 
   const set = (k: keyof PartForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -149,143 +147,150 @@ function PartDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{isEdit ? t("inventory:dialog.editTitle") : t("inventory:dialog.addTitle")}</DialogTitle>
-          <DialogDescription className="sr-only">
-            {isEdit ? t("inventory:dialog.editTitle") : t("inventory:dialog.addTitle")}
-          </DialogDescription>
+      <DialogContent className="max-w-lg sm:max-w-[600px] p-0 overflow-hidden bg-card border-border shadow-xl">
+        <DialogHeader className="p-6 pb-4 bg-muted/30 border-b border-border">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+              <Package className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <DialogTitle className="text-xl font-extrabold">{isEdit ? t("inventory:dialog.editTitle") : t("inventory:dialog.addTitle")}</DialogTitle>
+              <DialogDescription className="text-sm font-medium mt-0.5">
+                {t("inventory:subtitle")}
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
-        <div className="space-y-4 py-2 max-h-[65vh] overflow-y-auto px-1">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="col-span-2 space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wider">
+        <div className="p-6 space-y-6 max-h-[65vh] overflow-y-auto custom-scrollbar">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="sm:col-span-2 space-y-2">
+              <Label className="text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">
                 {t("inventory:dialog.name")} <span className="text-destructive">*</span>
               </Label>
               <Input
                 value={form.name}
                 onChange={set("name")}
                 placeholder={t("inventory:dialog.namePlaceholder")}
-                className="h-9 text-sm focus-visible:ring-1"
+                className="h-10 text-sm font-medium focus-visible:ring-primary/50 bg-background"
               />
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wider">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">
                 {t("inventory:dialog.partNumber")}
               </Label>
               <Input
                 value={form.partNumber}
                 onChange={set("partNumber")}
                 placeholder={t("inventory:dialog.partNumberPlaceholder")}
-                className="h-9 text-sm font-mono focus-visible:ring-1"
+                className="h-10 text-sm font-mono font-bold focus-visible:ring-primary/50 bg-background uppercase placeholder:normal-case"
               />
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wider">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">
                 {t("inventory:dialog.brand")}
               </Label>
               <Input
                 value={form.brand}
                 onChange={set("brand")}
                 placeholder={t("inventory:dialog.brandPlaceholder")}
-                className="h-9 text-sm focus-visible:ring-1"
+                className="h-10 text-sm font-medium focus-visible:ring-primary/50 bg-background"
               />
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-xs font-semibold uppercase tracking-wider">
+          <div className="space-y-3 bg-muted/30 p-4 rounded-lg border border-border/50">
+            <Label className="text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">
               {t("inventory:dialog.compatibleModels")}
             </Label>
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-4">
               {MODELS.map((m) => (
-                <label key={m} className="flex items-center gap-2 cursor-pointer">
+                <label key={m} className="flex items-center gap-2 cursor-pointer group">
                   <Checkbox
                     checked={form.compatibleModels.includes(m)}
                     onCheckedChange={() => toggleModel(m)}
-                    className="border-muted-foreground/40"
+                    className="border-muted-foreground/40 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-colors"
                   />
-                  <span className="text-sm font-mono uppercase font-semibold tracking-wider">{m}</span>
+                  <span className="text-sm font-mono font-bold uppercase tracking-widest text-foreground group-hover:text-primary transition-colors">{m}</span>
                 </label>
               ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wider">
+          <div className="grid grid-cols-2 gap-5">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">
                 {t("inventory:dialog.buyPrice")} <span className="text-destructive">*</span>
               </Label>
-              <Input
-                value={form.buyPrice}
-                onChange={set("buyPrice")}
-                type="number"
-                min="0"
-                step="0.01"
-                className="h-9 text-sm font-mono focus-visible:ring-1"
-                placeholder="0.00"
-              />
+              <div className="relative">
+                <span className="absolute start-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-muted-foreground">SAR</span>
+                <Input
+                  value={form.buyPrice}
+                  onChange={set("buyPrice")}
+                  type="number" min="0" step="0.01"
+                  className="h-10 text-sm font-mono font-bold focus-visible:ring-primary/50 bg-background ps-12"
+                  placeholder="0.00"
+                />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wider">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">
                 {t("inventory:dialog.sellPrice")} <span className="text-destructive">*</span>
               </Label>
-              <Input
-                value={form.sellPrice}
-                onChange={set("sellPrice")}
-                type="number"
-                min="0"
-                step="0.01"
-                className="h-9 text-sm font-mono focus-visible:ring-1"
-                placeholder="0.00"
-              />
+              <div className="relative">
+                <span className="absolute start-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-muted-foreground">SAR</span>
+                <Input
+                  value={form.sellPrice}
+                  onChange={set("sellPrice")}
+                  type="number" min="0" step="0.01"
+                  className="h-10 text-sm font-mono font-bold focus-visible:ring-primary/50 bg-background ps-12"
+                  placeholder="0.00"
+                />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wider">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">
                 {t("inventory:dialog.quantityInStock")}
               </Label>
               <Input
                 value={form.quantityInStock}
                 onChange={set("quantityInStock")}
-                type="number"
-                min="0"
-                className="h-9 text-sm font-mono focus-visible:ring-1"
+                type="number" min="0"
+                className="h-10 text-sm font-mono font-bold focus-visible:ring-primary/50 bg-background"
               />
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wider">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground flex items-center justify-between">
                 {t("inventory:dialog.minStock")}
+                <span className="text-muted-foreground/50 lowercase tracking-normal font-medium ml-2 text-[10px]">(Alert threshold)</span>
               </Label>
               <Input
                 value={form.minStock}
                 onChange={set("minStock")}
-                type="number"
-                min="0"
-                className="h-9 text-sm font-mono focus-visible:ring-1"
+                type="number" min="0"
+                className="h-10 text-sm font-mono font-bold focus-visible:ring-primary/50 bg-background"
               />
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold uppercase tracking-wider">
+          <div className="space-y-2">
+            <Label className="text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">
               {t("inventory:dialog.supplierInfo")}
             </Label>
             <Textarea
               value={form.supplierInfo}
               onChange={set("supplierInfo")}
               placeholder={t("inventory:dialog.supplierInfoPlaceholder")}
-              className="text-sm resize-none focus-visible:ring-1"
-              rows={2}
+              className="text-sm font-medium resize-none focus-visible:ring-primary/50 bg-background min-h-[80px]"
             />
           </div>
         </div>
 
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={saving}>
+        <DialogFooter className="p-4 bg-muted/30 border-t border-border gap-2 sm:gap-0">
+          <Button variant="outline" onClick={onClose} disabled={saving} className="font-bold tracking-wide">
             {t("common:actions.cancel")}
           </Button>
-          <Button onClick={handleSave} disabled={!canSave || saving}>
+          <Button onClick={handleSave} disabled={!canSave || saving} className="font-bold tracking-wide min-w-[120px]">
             {saving ? t("common:actions.saving") : t("common:actions.save")}
           </Button>
         </DialogFooter>
@@ -316,18 +321,21 @@ function DeletePartDialog({
 
   return (
     <AlertDialog open={!!part} onOpenChange={(v) => !v && onClose()}>
-      <AlertDialogContent>
+      <AlertDialogContent className="border-border shadow-xl">
         <AlertDialogHeader>
-          <AlertDialogTitle>{t("inventory:delete.title")}</AlertDialogTitle>
-          <AlertDialogDescription>
+          <AlertDialogTitle className="text-xl font-extrabold text-destructive flex items-center gap-2">
+             <AlertTriangle className="w-5 h-5" />
+             {t("inventory:delete.title")}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-sm font-medium text-foreground/80 mt-2">
             {t("inventory:delete.description", { name: part?.name ?? "" })}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("common:actions.cancel")}</AlertDialogCancel>
+        <AlertDialogFooter className="mt-6">
+          <AlertDialogCancel className="font-bold tracking-wide">{t("common:actions.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleDelete}
-            className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+            className="bg-destructive hover:bg-destructive/90 text-destructive-foreground font-bold tracking-wide shadow-sm"
             disabled={deletePart.isPending}
           >
             {t("inventory:delete.confirm")}
@@ -383,68 +391,69 @@ export default function Inventory() {
   const sortProps = { sortKey, sortDir, onSort: handleSort };
 
   return (
-    <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-6 h-[calc(100vh-3.5rem)] flex flex-col">
+    <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-6 h-full flex flex-col animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 shrink-0">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">{t("inventory:title")}</h1>
-          <p className="text-muted-foreground mt-1 text-sm">{t("inventory:subtitle")}</p>
+        <div className="space-y-1">
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">{t("inventory:title")}</h1>
+          <p className="text-muted-foreground text-sm font-medium">{t("inventory:subtitle")}</p>
         </div>
-        <Button onClick={openAdd} className="font-bold tracking-wide shadow-sm">
+        <Button onClick={openAdd} className="font-bold tracking-wide shadow-sm active:scale-95 transition-transform">
           <Plus className="w-4 h-4 me-2" />
           {t("inventory:addPart")}
         </Button>
       </div>
 
-      <div className="bg-card border border-border rounded-t-lg p-3 flex flex-col sm:flex-row gap-3 items-center justify-between shrink-0 shadow-sm z-10 relative">
-        <div className="relative w-full sm:max-w-md">
-          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+      <div className="bg-card border border-border rounded-t-xl p-3 flex flex-col sm:flex-row gap-3 items-center justify-between shrink-0 shadow-sm z-10 relative">
+        <div className="relative w-full sm:max-w-md group">
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
           <Input
             placeholder={t("inventory:searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="ps-9 bg-background h-9 text-sm focus-visible:ring-1 border-border/60 font-mono uppercase placeholder:normal-case"
+            className="ps-9 bg-muted/50 h-9 text-sm focus-visible:ring-1 border-transparent focus-visible:border-primary font-mono uppercase placeholder:normal-case transition-all"
           />
         </div>
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 bg-background border border-border/60 px-4 h-9 rounded-md">
+        <div className="flex items-center gap-4 w-full sm:w-auto justify-end">
+          <div className="flex items-center gap-2 bg-muted/50 border border-transparent hover:border-border/50 px-3.5 h-9 rounded-md transition-all cursor-pointer" onClick={() => setShowLowStock(!showLowStock)}>
             <Checkbox
-              id="low-stock"
+              id="low-stock-btn"
               checked={showLowStock}
               onCheckedChange={(c) => setShowLowStock(!!c)}
               className="border-muted-foreground/50 data-[state=checked]:bg-destructive data-[state=checked]:border-destructive"
+              onClick={(e) => e.stopPropagation()}
             />
-            <label htmlFor="low-stock" className="text-xs font-semibold tracking-wider text-muted-foreground cursor-pointer whitespace-nowrap">
+            <label htmlFor="low-stock-btn" className="text-xs font-bold tracking-wide text-foreground cursor-pointer whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
               {t("inventory:criticalStockOnly")}
             </label>
           </div>
           {parts && (
-            <span className="text-xs font-semibold text-muted-foreground tracking-wider whitespace-nowrap">
+            <div className="font-mono text-xs font-semibold text-muted-foreground bg-muted/50 px-2.5 py-1 rounded-md border border-border/50">
               {t("inventory:results", { count: parts.length })}
-            </span>
+            </div>
           )}
         </div>
       </div>
 
-      <div className="flex-1 border border-t-0 border-border rounded-b-lg bg-card overflow-hidden flex flex-col shadow-sm relative -mt-6 pt-6">
+      <div className="flex-1 border border-t-0 border-border rounded-b-xl bg-card overflow-hidden flex flex-col shadow-sm relative -mt-6 pt-6">
         {isLoading ? (
           <div className="p-4 space-y-3">
-            {[...Array(10)].map((_, i) => <Skeleton key={i} className="h-12 w-full rounded" />)}
+            {[...Array(10)].map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-md animate-pulse" style={{ animationDelay: `${i * 100}ms` }} />)}
           </div>
         ) : (
           <div className="flex-1 overflow-auto">
             <table className="w-full text-sm text-start">
-              <thead className="text-[11px] text-muted-foreground uppercase tracking-widest font-bold bg-muted/50 sticky top-0 z-10 backdrop-blur-sm border-b border-border">
+              <thead className="bg-muted/50 sticky top-0 z-10 backdrop-blur-md border-b border-border shadow-sm">
                 <tr>
-                  <SortTh col="partNumber" className="w-40 border-e border-border/30" {...sortProps}>
+                  <SortTh col="partNumber" className="w-40 ps-6 border-e border-border/30" {...sortProps}>
                     {t("inventory:table.partCode")}
                   </SortTh>
-                  <SortTh col="name" {...sortProps}>
+                  <SortTh col="name" className="ps-6" {...sortProps}>
                     {t("inventory:table.componentName")}
                   </SortTh>
                   <SortTh col="brand" className="w-32" {...sortProps}>
                     {t("inventory:table.brand")}
                   </SortTh>
-                  <SortTh col="quantityInStock" className="w-28 text-end" {...sortProps}>
+                  <SortTh col="quantityInStock" className="w-32 text-end" {...sortProps}>
                     {t("inventory:table.stockLevel")}
                   </SortTh>
                   <SortTh col="buyPrice" className="w-32 text-end" {...sortProps}>
@@ -456,68 +465,77 @@ export default function Inventory() {
                   <SortTh col="profitMargin" className="w-24 text-end" {...sortProps}>
                     {t("inventory:table.margin")}
                   </SortTh>
-                  <th className="px-4 py-3 w-24 text-end text-[11px] text-muted-foreground uppercase tracking-widest font-bold">
+                  <th className="px-4 py-2.5 w-24 text-end text-[11px] text-muted-foreground uppercase tracking-widest font-semibold pe-6">
                     {t("inventory:table.actions")}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
-                {sortedParts?.map((part) => (
+              <tbody className="divide-y divide-border/40">
+                {sortedParts?.map((part, i) => (
                   <tr
                     key={part.id}
-                    className={`hover:bg-muted/40 transition-colors group ${part.isLowStock ? "bg-destructive/5 hover:bg-destructive/10" : ""}`}
+                    className={`group transition-colors animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-both ${
+                      part.isLowStock 
+                        ? "bg-destructive/5 hover:bg-destructive/10 border-s-2 border-s-destructive" 
+                        : "hover:bg-muted/50 border-s-2 border-s-transparent"
+                    }`}
+                    style={{ animationDelay: `${i * 20}ms` }}
                   >
-                    <td className="px-4 py-3 font-mono font-bold tracking-widest text-xs border-e border-border/30 bg-background/20 group-hover:bg-transparent transition-colors">
+                    <td className="px-4 py-3.5 ps-6 font-mono font-bold tracking-widest text-xs border-e border-border/30 bg-background/20 group-hover:bg-transparent transition-colors group-hover:text-primary">
                       {part.partNumber || "—"}
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        {part.isLowStock && <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />}
-                        <span className="font-medium text-foreground">{part.name}</span>
+                    <td className="px-4 py-3.5 ps-6">
+                      <div className="flex items-center gap-2.5">
+                        {part.isLowStock && (
+                          <div className="w-6 h-6 rounded bg-destructive/10 flex items-center justify-center shrink-0" title="Low stock alert">
+                            <AlertTriangle className="w-3.5 h-3.5 text-destructive" />
+                          </div>
+                        )}
+                        <span className="font-bold text-foreground">{part.name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground font-medium uppercase text-xs">
+                    <td className="px-4 py-3.5 text-muted-foreground font-bold uppercase tracking-wider text-[10px]">
                       {part.brand || "—"}
                     </td>
-                    <td className="px-4 py-3 text-end bg-background/20 group-hover:bg-transparent transition-colors">
-                      <div className="flex items-baseline justify-end gap-1 font-mono text-xs">
-                        <span className={`font-bold ${part.isLowStock ? "text-destructive" : "text-foreground"}`}>
+                    <td className="px-4 py-3.5 text-end bg-background/20 group-hover:bg-transparent transition-colors">
+                      <div className="flex items-baseline justify-end gap-1.5 font-mono text-xs">
+                        <span className={`font-extrabold text-sm ${part.isLowStock ? "text-destructive" : "text-foreground"}`}>
                           {part.quantityInStock}
                         </span>
-                        <span className="text-muted-foreground/50">/</span>
-                        <span className="text-muted-foreground">{part.minStock}</span>
+                        <span className="text-muted-foreground/30">/</span>
+                        <span className="text-muted-foreground font-medium">{part.minStock}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-end font-mono tabular-nums text-muted-foreground text-xs">
+                    <td className="px-4 py-3.5 text-end font-mono tabular-nums text-muted-foreground text-xs font-medium">
                       {sarToJod(Number(part.buyPrice)).toFixed(3)}
                     </td>
-                    <td className="px-4 py-3 text-end font-mono tabular-nums font-bold text-foreground text-xs">
+                    <td className="px-4 py-3.5 text-end font-mono tabular-nums font-extrabold text-foreground text-sm">
                       {sarToJod(Number(part.sellPrice)).toFixed(3)}
                     </td>
-                    <td className="px-4 py-3 text-end">
-                      <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-bold font-mono tracking-wider bg-primary/10 text-primary border-primary/20">
+                    <td className="px-4 py-3.5 text-end">
+                      <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 font-extrabold font-mono tracking-widest bg-primary/10 text-primary border-primary/20 shadow-sm">
                         {Number(part.profitMargin ?? 0).toFixed(0)}%
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-end">
+                    <td className="px-4 py-3.5 text-end pe-6">
                       <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                          className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted"
                           onClick={() => openEdit(part)}
                           title={t("common:actions.edit")}
                         >
-                          <Edit className="w-3.5 h-3.5" />
+                          <Edit className="w-4 h-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                           onClick={() => setDeletePart(part)}
                           title={t("common:actions.delete")}
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
                     </td>
@@ -525,13 +543,15 @@ export default function Inventory() {
                 ))}
                 {(!sortedParts || sortedParts.length === 0) && (
                   <tr>
-                    <td colSpan={8}>
-                      <div className="flex flex-col items-center justify-center p-16 text-center">
-                        <PackageSearch className="w-12 h-12 text-muted-foreground/30 mb-3" />
-                        <p className="text-base font-medium text-foreground">{t("inventory:empty.title")}</p>
-                        <p className="text-sm text-muted-foreground mt-1">{t("inventory:empty.subtitle")}</p>
-                        <Button onClick={openAdd} variant="outline" className="mt-4 text-xs font-semibold tracking-wide">
-                          <Plus className="w-3.5 h-3.5 me-1.5" /> {t("inventory:addPart")}
+                    <td colSpan={8} className="h-64">
+                      <div className="flex flex-col items-center justify-center h-full text-center animate-in zoom-in-95 duration-500">
+                        <div className="w-16 h-16 bg-muted/50 rounded-full flex items-center justify-center mb-4">
+                          <PackageSearch className="w-8 h-8 text-muted-foreground/50" />
+                        </div>
+                        <p className="text-lg font-bold text-foreground">{t("inventory:empty.title")}</p>
+                        <p className="text-sm font-medium text-muted-foreground mt-1 max-w-sm">{t("inventory:empty.subtitle")}</p>
+                        <Button onClick={openAdd} variant="outline" className="mt-6 font-bold tracking-wide bg-background shadow-sm hover:bg-muted">
+                          <Plus className="w-4 h-4 me-2" /> {t("inventory:addPart")}
                         </Button>
                       </div>
                     </td>

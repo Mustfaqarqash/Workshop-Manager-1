@@ -12,20 +12,20 @@ import { useToast } from "@/hooks/use-toast";
 import { Search, Plus, ChevronRight, ClipboardList, CheckCircle2, XCircle, Clock, ChevronUp, ChevronDown } from "lucide-react";
 
 const STATUS_COLORS: Record<string, string> = {
-  new: "bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
-  under_inspection: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
-  awaiting_approval: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800",
-  in_repair: "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800",
-  ready_for_testing: "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800",
-  ready_for_delivery: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800",
-  delivered: "bg-zinc-100 text-zinc-500 border-zinc-200 dark:bg-zinc-800/50 dark:text-zinc-400 dark:border-zinc-700/50",
-  cancelled: "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
+  new: "bg-secondary text-secondary-foreground border-secondary/50",
+  under_inspection: "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20",
+  awaiting_approval: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20",
+  in_repair: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20",
+  ready_for_testing: "bg-teal-500/10 text-teal-700 dark:text-teal-400 border-teal-500/20",
+  ready_for_delivery: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
+  delivered: "bg-muted text-muted-foreground border-muted-foreground/20",
+  cancelled: "bg-destructive/10 text-destructive border-destructive/20",
 };
 
 const PRIORITY_COLORS: Record<string, string> = {
-  normal: "text-zinc-500 font-medium",
-  urgent: "text-amber-600 font-bold",
-  vip: "text-purple-600 font-bold",
+  normal: "text-muted-foreground font-medium",
+  urgent: "text-amber-600 dark:text-amber-500 font-bold",
+  vip: "text-primary font-bold",
 };
 
 const PRIORITY_ORDER: Record<string, number> = { vip: 0, urgent: 1, normal: 2 };
@@ -48,14 +48,14 @@ function SortTh({
 }) {
   const active = sortKey === col;
   return (
-    <th className={`px-4 py-3 font-medium ${className}`}>
+    <th className={`px-4 py-2.5 font-semibold text-muted-foreground uppercase tracking-wider text-[11px] ${className}`}>
       <button
         onClick={() => onSort(col)}
-        className="flex items-center gap-1 hover:text-foreground transition-colors w-full group/sort"
+        className="flex items-center gap-1 hover:text-foreground transition-colors w-full group/sort focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-sm"
       >
         <span className="flex-1 text-start">{children}</span>
-        <span className={`transition-opacity ${active ? "opacity-100 text-primary" : "opacity-0 group-hover/sort:opacity-40"}`}>
-          {active && sortDir === "desc" ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
+        <span className={`transition-all duration-200 ${active ? "opacity-100 text-primary" : "opacity-0 group-hover/sort:opacity-40"}`}>
+          {active && sortDir === "desc" ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
         </span>
       </button>
     </th>
@@ -121,13 +121,13 @@ export default function WorkOrders() {
   };
 
   return (
-    <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-6 h-[calc(100vh-3.5rem)] flex flex-col">
+    <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-6 h-full flex flex-col animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 shrink-0">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">{t("workOrders:title")}</h1>
-          <p className="text-muted-foreground mt-1 text-sm">{t("workOrders:subtitle")}</p>
+        <div className="space-y-1">
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">{t("workOrders:title")}</h1>
+          <p className="text-muted-foreground text-sm font-medium">{t("workOrders:subtitle")}</p>
         </div>
-        <Button onClick={() => setLocation("/admin/intake")} className="font-bold tracking-wide shadow-sm">
+        <Button onClick={() => setLocation("/admin/intake")} className="font-bold tracking-wide shadow-sm active:scale-95 transition-transform">
           <Plus className="w-4 h-4 me-2" />
           {t("workOrders:newIntake")}
         </Button>
@@ -135,41 +135,41 @@ export default function WorkOrders() {
 
       {pendingCount > 0 && !statusFilter && !search && (
         <div
-          className="bg-amber-50 border border-amber-300 rounded-lg px-5 py-3.5 flex items-center justify-between gap-4 cursor-pointer hover:bg-amber-100 transition-colors dark:bg-amber-900/20 dark:border-amber-700"
+          className="bg-amber-500/10 border border-amber-500/30 rounded-lg px-5 py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 cursor-pointer hover:bg-amber-500/15 transition-all dark:bg-amber-500/5 dark:border-amber-500/20 group animate-in slide-in-from-top-2 duration-300"
           onClick={() => setStatusFilter("awaiting_approval")}
         >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-amber-200 dark:bg-amber-800 flex items-center justify-center shrink-0">
-              <Clock className="w-4 h-4 text-amber-700 dark:text-amber-400" />
+            <div className="w-8 h-8 rounded-md bg-amber-500/20 flex items-center justify-center shrink-0 text-amber-600 dark:text-amber-500 group-hover:scale-110 transition-transform">
+              <Clock className="w-4 h-4" />
             </div>
             <div>
-              <p className="font-bold text-amber-800 dark:text-amber-400 text-sm">
+              <p className="font-bold text-amber-700 dark:text-amber-400 text-sm tracking-tight">
                 {t("workOrders:banner.waiting", { count: pendingCount })}
               </p>
-              <p className="text-xs text-amber-700/70 dark:text-amber-500/70">{t("workOrders:banner.description")}</p>
+              <p className="text-xs text-amber-600/80 dark:text-amber-500/70 font-medium">{t("workOrders:banner.description")}</p>
             </div>
           </div>
-          <Button size="sm" className="bg-amber-500 hover:bg-amber-600 text-white font-bold tracking-wide shrink-0 text-xs">
+          <Button size="sm" className="bg-amber-500 hover:bg-amber-600 text-white font-bold tracking-wide shrink-0 text-xs w-full sm:w-auto shadow-sm shadow-amber-500/20">
             {t("workOrders:banner.viewPending")}
           </Button>
         </div>
       )}
 
-      <div className="flex gap-1.5 flex-wrap shrink-0">
+      <div className="flex gap-2 flex-wrap shrink-0">
         {STATUS_TABS.map((tab) => (
           <button
             key={tab.value}
             onClick={() => setStatusFilter(tab.value)}
-            className={`px-3 py-1.5 rounded-md text-xs font-bold tracking-wide uppercase transition-colors ${
+            className={`px-3.5 py-1.5 rounded-md text-[11px] font-bold tracking-wider uppercase transition-all duration-200 border ${
               statusFilter === tab.value
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+                ? "bg-foreground text-background border-foreground shadow-md"
+                : "bg-card text-muted-foreground border-border hover:bg-muted hover:text-foreground"
             }`}
           >
             {t(`workOrders:${tab.labelKey}`)}
             {tab.value === "awaiting_approval" && pendingCount > 0 && (
-              <span className={`ms-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                statusFilter === "awaiting_approval" ? "bg-white/20 text-white" : "bg-amber-500 text-white"
+              <span className={`ms-2 px-1.5 py-0.5 rounded-sm text-[10px] font-extrabold ${
+                statusFilter === "awaiting_approval" ? "bg-background/20 text-background" : "bg-amber-500 text-white"
               }`}>
                 {pendingCount}
               </span>
@@ -178,119 +178,128 @@ export default function WorkOrders() {
         ))}
       </div>
 
-      <div className="bg-card border border-border rounded-t-lg p-3 flex gap-3 items-center shrink-0 shadow-sm z-10 relative">
-        <div className="relative w-full max-w-md">
-          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+      <div className="bg-card border border-border rounded-t-xl p-3 flex flex-col sm:flex-row gap-3 items-center justify-between shrink-0 shadow-sm z-10 relative">
+        <div className="relative w-full sm:max-w-md group">
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
           <Input
             placeholder={t("workOrders:searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="ps-9 bg-background h-9 text-sm focus-visible:ring-1 border-border/60 font-mono"
+            className="ps-9 bg-muted/50 h-9 text-sm focus-visible:ring-1 border-transparent focus-visible:border-primary font-mono transition-all"
           />
         </div>
-        <div className="flex items-center gap-3 ms-auto">
+        <div className="flex items-center gap-4 text-sm w-full sm:w-auto justify-end">
           {(search || statusFilter) && (
-            <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => { setSearch(""); setStatusFilter(""); }}>
+            <Button variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-foreground font-semibold" onClick={() => { setSearch(""); setStatusFilter(""); }}>
               {t("workOrders:clearFilters")}
             </Button>
           )}
           {workOrders && (
-            <span className="text-xs font-semibold text-muted-foreground tracking-wider whitespace-nowrap">
+            <div className="font-mono text-xs font-semibold text-muted-foreground bg-muted/50 px-2.5 py-1 rounded-md border border-border/50">
               {workOrders.length} {t("common:labels.all")}
-            </span>
+            </div>
           )}
         </div>
       </div>
 
-      <div className="flex-1 border border-t-0 border-border rounded-b-lg bg-card overflow-hidden flex flex-col shadow-sm relative -mt-6 pt-6">
+      <div className="flex-1 border border-t-0 border-border rounded-b-xl bg-card overflow-hidden flex flex-col shadow-sm relative -mt-6 pt-6">
         {isLoading ? (
           <div className="p-4 space-y-3">
-            {[...Array(10)].map((_, i) => <Skeleton key={i} className="h-12 w-full rounded" />)}
+            {[...Array(6)].map((_, i) => (
+              <Skeleton key={i} className="h-14 w-full rounded-md animate-pulse" style={{ animationDelay: `${i * 100}ms` }} />
+            ))}
           </div>
         ) : (
           <div className="flex-1 overflow-auto">
             <table className="w-full text-sm text-start">
-              <thead className="text-xs text-muted-foreground uppercase tracking-wider font-semibold bg-muted/50 sticky top-0 z-10 backdrop-blur-sm border-b border-border">
+              <thead className="bg-muted/50 sticky top-0 z-10 backdrop-blur-md border-b border-border shadow-sm">
                 <tr>
-                  <SortTh col="orderNumber" className="w-32" {...sortProps}>{t("workOrders:table.orderId")}</SortTh>
+                  <SortTh col="orderNumber" className="w-36 ps-6" {...sortProps}>{t("workOrders:table.orderId")}</SortTh>
                   <SortTh col="customerName" {...sortProps}>{t("workOrders:table.customer")}</SortTh>
-                  <th className="px-4 py-3 font-medium">{t("workOrders:table.vehicle")}</th>
-                  <SortTh col="priority" {...sortProps}>{t("workOrders:table.priority")}</SortTh>
-                  <SortTh col="status" {...sortProps}>{t("workOrders:table.status")}</SortTh>
-                  <SortTh col="createdAt" className="text-end" {...sortProps}>{t("workOrders:table.date")}</SortTh>
-                  <th className="px-4 py-3 w-36"></th>
+                  <th className="px-4 py-2.5 font-semibold text-muted-foreground uppercase tracking-wider text-[11px]">{t("workOrders:table.vehicle")}</th>
+                  <SortTh col="priority" className="w-28" {...sortProps}>{t("workOrders:table.priority")}</SortTh>
+                  <SortTh col="status" className="w-40" {...sortProps}>{t("workOrders:table.status")}</SortTh>
+                  <SortTh col="createdAt" className="w-32 text-end" {...sortProps}>{t("workOrders:table.date")}</SortTh>
+                  <th className="px-4 py-2.5 w-24 pe-6"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
-                {sorted?.map((wo) => {
+              <tbody className="divide-y divide-border/40">
+                {sorted?.map((wo, i) => {
                   const needsApproval = wo.status === "awaiting_approval";
                   return (
                     <tr
                       key={wo.id}
                       onClick={() => setLocation(`/admin/work-orders/${wo.id}`)}
-                      className={`hover:bg-muted/50 transition-colors cursor-pointer group ${
-                        needsApproval ? "bg-amber-50/50 dark:bg-amber-900/10 hover:bg-amber-50 dark:hover:bg-amber-900/20" : ""
+                      className={`group cursor-pointer transition-colors animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-both ${
+                        needsApproval 
+                          ? "bg-amber-500/5 hover:bg-amber-500/10" 
+                          : "hover:bg-muted/50"
                       }`}
+                      style={{ animationDelay: `${i * 30}ms` }}
                     >
-                      <td className="px-4 py-3 font-mono font-bold text-foreground group-hover:text-primary transition-colors">
+                      <td className="px-4 py-3.5 ps-6 font-mono font-bold text-foreground group-hover:text-primary transition-colors">
                         {wo.orderNumber}
                       </td>
-                      <td className="px-4 py-3 font-medium">
-                        <div className="flex flex-col">
-                          <span>{wo.customer?.fullName || "—"}</span>
+                      <td className="px-4 py-3.5">
+                        <div className="flex flex-col gap-0.5">
+                          <span className="font-semibold text-foreground">{wo.customer?.fullName || "—"}</span>
                           {needsApproval && (
-                            <span className="text-[10px] text-amber-600 font-bold uppercase tracking-wide">{t("workOrders:table.awaitingResponse")}</span>
+                            <span className="text-[10px] text-amber-600 dark:text-amber-500 font-bold uppercase tracking-wider bg-amber-500/10 w-fit px-1.5 rounded-sm">
+                              {t("workOrders:table.awaitingResponse")}
+                            </span>
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs px-1.5 py-0.5 bg-secondary text-secondary-foreground rounded border border-border/50">
+                      <td className="px-4 py-3.5">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5">
+                          <span className="font-mono text-[10px] font-bold tracking-wider px-1.5 py-0.5 bg-secondary text-secondary-foreground rounded-sm border border-border/50 w-fit">
                             {wo.vehicle?.plate || "—"}
                           </span>
-                          <span className="text-muted-foreground capitalize text-xs hidden md:inline-block truncate max-w-[120px]">
+                          <span className="text-muted-foreground font-medium capitalize text-xs truncate max-w-[140px]">
                             {wo.vehicle?.type} {wo.vehicle?.subModel}
                           </span>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
-                        <span className={`text-[11px] uppercase tracking-wider ${PRIORITY_COLORS[wo.priority as string] || "text-muted-foreground"}`}>
+                      <td className="px-4 py-3.5">
+                        <span className={`text-[10px] uppercase tracking-widest ${PRIORITY_COLORS[wo.priority as string] || "text-muted-foreground"}`}>
                           {t(`common:priority.${wo.priority}`)}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3.5">
                         <Badge
                           variant="outline"
-                          className={`text-[10px] px-2 py-0.5 uppercase tracking-wider font-semibold border ${STATUS_COLORS[wo.status] ?? "bg-zinc-100"}`}
+                          className={`text-[10px] px-2 py-0.5 uppercase tracking-wider font-bold border-0 shadow-sm ${STATUS_COLORS[wo.status] ?? "bg-muted text-muted-foreground"}`}
                         >
                           {t(`common:status.${wo.status}`)}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 text-end text-muted-foreground text-xs font-mono">
+                      <td className="px-4 py-3.5 text-end text-muted-foreground text-xs font-mono font-medium">
                         {formatDate(wo.createdAt)}
                       </td>
-                      <td className="px-4 py-3 text-end" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-4 py-3.5 text-end pe-6" onClick={(e) => e.stopPropagation()}>
                         {needsApproval ? (
-                          <div className="flex gap-1 justify-end">
+                          <div className="flex gap-1 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
                             <Button
-                              size="sm"
-                              className="h-7 px-2.5 text-[10px] font-bold tracking-wide bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm"
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10"
                               onClick={(e) => handleQuickApprove(e, wo.id)}
                               disabled={approveOrder.isPending}
+                              title={t("workOrders:list.approve")}
                             >
-                              <CheckCircle2 className="w-3 h-3 me-1" /> {t("workOrders:list.approve")}
+                              <CheckCircle2 className="w-5 h-5" />
                             </Button>
                             <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-7 px-2 text-[10px] font-bold tracking-wide border-red-200 text-red-600 hover:bg-red-50"
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-500/10"
                               onClick={(e) => { e.stopPropagation(); setLocation(`/admin/work-orders/${wo.id}`); }}
                             >
-                              <XCircle className="w-3 h-3" />
+                              <XCircle className="w-5 h-5" />
                             </Button>
                           </div>
                         ) : (
-                          <ChevronRight className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary transition-colors inline-block rtl-mirror" />
+                          <ChevronRight className="w-4 h-4 text-muted-foreground/30 group-hover:text-primary group-hover:translate-x-1 transition-all inline-block rtl-mirror" />
                         )}
                       </td>
                     </tr>
@@ -298,13 +307,15 @@ export default function WorkOrders() {
                 })}
                 {sorted?.length === 0 && (
                   <tr>
-                    <td colSpan={7}>
-                      <div className="flex flex-col items-center justify-center p-12 text-center">
-                        <ClipboardList className="w-12 h-12 text-muted-foreground/30 mb-3" />
-                        <p className="text-base font-medium text-foreground">
+                    <td colSpan={7} className="h-64">
+                      <div className="flex flex-col items-center justify-center h-full text-center animate-in zoom-in-95 duration-500">
+                        <div className="w-16 h-16 bg-muted/50 rounded-full flex items-center justify-center mb-4">
+                          <ClipboardList className="w-8 h-8 text-muted-foreground/50" />
+                        </div>
+                        <p className="text-lg font-bold text-foreground">
                           {statusFilter === "awaiting_approval" ? t("workOrders:empty.noApprovalTitle") : t("workOrders:empty.noOrdersTitle")}
                         </p>
-                        <p className="text-sm text-muted-foreground mt-1">
+                        <p className="text-sm font-medium text-muted-foreground mt-1 max-w-sm">
                           {statusFilter === "awaiting_approval" ? t("workOrders:empty.noApprovalDesc") : t("workOrders:empty.noOrdersDesc")}
                         </p>
                       </div>

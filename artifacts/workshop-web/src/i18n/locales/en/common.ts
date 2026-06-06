@@ -59,6 +59,8 @@ export default {
     price: "Price",
     amount: "Amount",
     description: "Description",
+    labor: "Labor",
+    parts: "Parts",
     role: "Role",
     createdAt: "Created",
     updatedAt: "Updated",
@@ -89,6 +91,14 @@ export default {
     customer: "Customer",
   },
   currency: "JOD",
+  currencyConverter: {
+    title: "Currency Conversion",
+    reset: "Reset",
+    sar: "Saudi Riyal (SAR)",
+    jod: "Jordanian Dinar (JOD)",
+    rate: "1 SAR = {{rate}} JOD",
+    pegRate: "Fixed Peg Rate",
+  },
   units: {
     km: "km",
   },

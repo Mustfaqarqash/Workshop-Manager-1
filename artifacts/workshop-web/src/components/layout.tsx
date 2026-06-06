@@ -63,10 +63,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         return (
           <Link key={item.name} href={item.href}>
             <div
-              className={`flex items-center w-full px-3 py-2 text-sm font-medium rounded-sm transition-colors cursor-pointer ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'}`}
+              className={`flex items-center w-full px-3 py-2 text-sm font-medium rounded-sm transition-all duration-200 cursor-pointer ${isActive ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/20' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'}`}
               onClick={() => setOpen(false)}
             >
-              <item.icon className="w-4 h-4 me-3 shrink-0" />
+              <item.icon className={`w-4 h-4 me-3 shrink-0 ${isActive ? 'opacity-100' : 'opacity-70'}`} />
               {item.name}
             </div>
           </Link>

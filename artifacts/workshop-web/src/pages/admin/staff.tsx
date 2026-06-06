@@ -8,12 +8,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, Plus, Wrench, Briefcase, ChevronRight, Hash, Phone, Clock } from "lucide-react";
+import { Users, Plus, Wrench, Briefcase, Phone, DollarSign as DollarIcon, ClipboardList as JobIcon, Activity } from "lucide-react";
 
 const AVAILABILITY_COLORS: Record<string, string> = {
-  available: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800",
-  busy: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800",
-  on_leave: "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
+  available: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-0",
+  busy: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-0",
+  on_leave: "bg-red-500/10 text-red-700 dark:text-red-400 border-0",
 };
 
 export default function Staff() {
@@ -23,14 +23,14 @@ export default function Staff() {
   const { data: staff, isLoading } = useListStaff({});
 
   return (
-    <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-6">
-      <div className="flex justify-between items-end border-b border-border/50 pb-6">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">{t("staff:title")}</h1>
-          <p className="text-muted-foreground mt-1 text-sm">{t("staff:subtitle")}</p>
+    <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-6 animate-in fade-in duration-500">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 border-b border-border/50 pb-6 shrink-0">
+        <div className="space-y-1">
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">{t("staff:title")}</h1>
+          <p className="text-muted-foreground text-sm font-medium">{t("staff:subtitle")}</p>
         </div>
         {user?.role === 'admin' && (
-          <Button onClick={() => setLocation("/admin/staff/new")} className="font-bold tracking-wide shadow-sm">
+          <Button onClick={() => setLocation("/admin/staff/new")} className="font-bold tracking-wide shadow-sm active:scale-95 transition-transform">
             <Plus className="w-4 h-4 me-2" />
             {t("staff:onboard")}
           </Button>
@@ -38,92 +38,100 @@ export default function Staff() {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
           {[...Array(8)].map((_, i) => (
-            <Card key={i} className="overflow-hidden shadow-sm">
+            <Card key={i} className="overflow-hidden shadow-sm animate-pulse" style={{ animationDelay: `${i * 100}ms` }}>
               <CardHeader className="pb-4">
                 <div className="flex items-center gap-4">
-                  <Skeleton className="w-12 h-12 rounded-lg" />
-                  <div className="space-y-2">
-                    <Skeleton className="h-5 w-32" />
-                    <Skeleton className="h-4 w-24" />
+                  <Skeleton className="w-16 h-16 rounded-xl" />
+                  <div className="space-y-2 flex-1">
+                    <Skeleton className="h-5 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-full" />
+              <CardContent className="space-y-3">
+                <Skeleton className="h-10 w-full rounded-md" />
+                <Skeleton className="h-10 w-full rounded-md" />
               </CardContent>
             </Card>
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
-          {staff?.map((member) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
+          {staff?.map((member, i) => (
             <Card 
               key={member.id} 
-              className="overflow-hidden flex flex-col hover:border-primary/40 hover:shadow-md transition-all cursor-pointer group"
+              className="overflow-hidden flex flex-col border border-border shadow-sm hover:border-primary/50 hover:shadow-md transition-all cursor-pointer group relative animate-in fade-in zoom-in-95 duration-300 fill-mode-both"
               onClick={() => setLocation(`/admin/staff/${member.id}`)}
+              style={{ animationDelay: `${i * 50}ms` }}
             >
-              <div className="absolute top-0 start-0 w-1 h-full bg-border group-hover:bg-primary transition-colors"></div>
-              <CardHeader className="pb-3 pt-5 px-5">
-                <div className="flex justify-between items-start">
-                  <div className="flex items-center gap-4">
-                    <Avatar className="w-14 h-14 rounded-xl border border-border/60 shadow-sm">
-                      <AvatarImage src={member.photoUrl || undefined} className="object-cover" />
-                      <AvatarFallback className="bg-secondary text-secondary-foreground font-bold text-lg rounded-xl">
-                        {member.fullName.substring(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex flex-col">
-                      <h3 className="font-bold text-lg leading-tight text-foreground group-hover:text-primary transition-colors">{member.fullName}</h3>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-[10px] font-mono tracking-wider font-semibold uppercase text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                          {t(`common:roles.${member.role}`)}
-                        </span>
-                        <Badge variant="outline" className={`text-[9px] px-1.5 py-0 uppercase tracking-widest font-bold border ${AVAILABILITY_COLORS[member.availability] ?? "bg-zinc-100"}`}>
-                          {t(`staff:availability.${member.availability}`)}
-                        </Badge>
-                      </div>
+              <div className="absolute top-0 start-0 w-1.5 h-full bg-secondary group-hover:bg-primary transition-colors z-10" />
+              <CardHeader className="pb-4 pt-6 px-6">
+                <div className="flex items-start gap-4">
+                  <Avatar className="w-16 h-16 rounded-xl border border-border/80 shadow-sm group-hover:scale-105 transition-transform bg-background relative z-0">
+                    <AvatarImage src={member.photoUrl || undefined} className="object-cover" />
+                    <AvatarFallback className="bg-muted text-muted-foreground font-extrabold text-xl rounded-xl">
+                      {member.fullName.substring(0, 2).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex flex-col flex-1 min-w-0 pt-1">
+                    <h3 className="font-extrabold text-lg leading-tight text-foreground group-hover:text-primary transition-colors truncate">{member.fullName}</h3>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      <span className="text-[10px] font-mono tracking-widest font-bold uppercase text-secondary-foreground bg-secondary px-1.5 py-0.5 rounded-sm">
+                        {t(`common:roles.${member.role}`)}
+                      </span>
+                      <Badge variant="outline" className={`text-[10px] px-1.5 py-0 uppercase tracking-widest font-bold ${AVAILABILITY_COLORS[member.availability] ?? "bg-muted text-muted-foreground"}`}>
+                        {t(`staff:availability.${member.availability}`)}
+                      </Badge>
                     </div>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="flex-1 px-5 pb-5 space-y-4 text-sm mt-2">
-                
-                <div className="grid grid-cols-2 gap-y-4 border-t border-border/50 pt-4">
-                  <div className="flex items-center gap-2">
-                     <Wrench className="w-4 h-4 text-muted-foreground/60" />
-                     <div className="flex flex-col">
-                        <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:card.spec")}</span>
-                        <span className="font-medium capitalize text-xs">
+              <CardContent className="flex-1 px-6 pb-6 space-y-4 text-sm mt-2">
+                <div className="grid grid-cols-2 gap-3 bg-muted/30 p-3 rounded-lg border border-border/50">
+                  <div className="flex items-center gap-2.5">
+                     <div className="w-7 h-7 rounded bg-background flex items-center justify-center shrink-0 border border-border/50 text-muted-foreground group-hover:text-primary transition-colors">
+                       <Wrench className="w-3.5 h-3.5" />
+                     </div>
+                     <div className="flex flex-col min-w-0">
+                        <span className="text-[9px] uppercase tracking-widest font-bold text-muted-foreground">{t("staff:card.spec")}</span>
+                        <span className="font-semibold text-foreground capitalize text-xs truncate">
                           {member.specialization ? t(`staff:specializations.${member.specialization}`) : t("staff:specializations.general")}
                         </span>
                      </div>
                   </div>
                   
-                  <div className="flex items-center gap-2">
-                     <ClipboardList className="w-4 h-4 text-muted-foreground/60" />
-                     <div className="flex flex-col">
-                        <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:card.activeJobs")}</span>
-                        <span className="font-medium font-mono text-xs">{member.activeOrderCount || 0}</span>
+                  <div className="flex items-center gap-2.5">
+                     <div className="w-7 h-7 rounded bg-background flex items-center justify-center shrink-0 border border-border/50 text-muted-foreground group-hover:text-primary transition-colors">
+                       <Activity className="w-3.5 h-3.5" />
+                     </div>
+                     <div className="flex flex-col min-w-0">
+                        <span className="text-[9px] uppercase tracking-widest font-bold text-muted-foreground">{t("staff:card.activeJobs")}</span>
+                        <span className="font-bold font-mono text-xs text-foreground">{member.activeOrderCount || 0}</span>
                      </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                     <Phone className="w-4 h-4 text-muted-foreground/60" />
-                     <div className="flex flex-col">
-                        <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:card.contact")}</span>
-                        <span className="font-mono text-xs">{member.phone}</span>
+                  <div className="flex items-center gap-2.5">
+                     <div className="w-7 h-7 rounded bg-background flex items-center justify-center shrink-0 border border-border/50 text-muted-foreground group-hover:text-primary transition-colors">
+                       <Phone className="w-3.5 h-3.5" />
+                     </div>
+                     <div className="flex flex-col min-w-0">
+                        <span className="text-[9px] uppercase tracking-widest font-bold text-muted-foreground">{t("staff:card.contact")}</span>
+                        <span className="font-mono font-medium text-xs text-foreground truncate">{member.phone}</span>
                      </div>
                   </div>
                   
                   {user?.role === 'admin' && member.baseSalary && (
-                     <div className="flex items-center gap-2">
-                        <DollarSign className="w-4 h-4 text-muted-foreground/60" />
-                        <div className="flex flex-col">
-                           <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:card.base")}</span>
-                           <span className="font-mono text-xs tabular-nums font-medium">{t("common:currency")} {sarToJod(Number(member.baseSalary)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</span>
+                     <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded bg-background flex items-center justify-center shrink-0 border border-border/50 text-muted-foreground group-hover:text-primary transition-colors">
+                          <DollarIcon className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="flex flex-col min-w-0">
+                           <span className="text-[9px] uppercase tracking-widest font-bold text-muted-foreground">{t("staff:card.base")}</span>
+                           <span className="font-mono text-[11px] tabular-nums font-bold text-foreground truncate">
+                             {t("common:currency")} {sarToJod(Number(member.baseSalary)).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                           </span>
                         </div>
                      </div>
                   )}
@@ -132,34 +140,15 @@ export default function Staff() {
             </Card>
           ))}
           {(!staff || staff.length === 0) && (
-            <div className="col-span-full py-16 flex flex-col items-center justify-center border border-dashed rounded-lg bg-card">
-              <Users className="w-12 h-12 mb-4 text-muted-foreground/30" />
-              <p className="text-base font-medium text-foreground">{t("staff:empty")}</p>
+            <div className="col-span-full py-24 flex flex-col items-center justify-center border border-dashed border-border rounded-xl bg-card/50">
+              <div className="w-16 h-16 bg-muted/50 rounded-full flex items-center justify-center mb-4">
+                <Users className="w-8 h-8 text-muted-foreground/50" />
+              </div>
+              <p className="text-lg font-bold text-foreground">{t("staff:empty")}</p>
             </div>
           )}
         </div>
       )}
     </div>
-  );
-}
-
-function DollarSign(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="12" x2="12" y1="2" y2="22" />
-      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-    </svg>
-  );
-}
-function ClipboardList(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
-      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-      <path d="M12 11h4" />
-      <path d="M12 16h4" />
-      <path d="M8 11h.01" />
-      <path d="M8 16h.01" />
-    </svg>
   );
 }
