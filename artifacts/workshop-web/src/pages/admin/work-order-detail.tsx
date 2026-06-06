@@ -1,5 +1,6 @@
 import { useParams, Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   useGetWorkOrder,
   useUpdateWorkOrderStatus,
@@ -14,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft,
@@ -24,11 +26,14 @@ import {
   Circle,
   XCircle,
   Clock,
-  Tag,
   Package,
   ArrowRight,
   ClipboardCheck,
-  AlertTriangle
+  AlertTriangle,
+  ThumbsUp,
+  ThumbsDown,
+  FileText,
+  DollarSign,
 } from "lucide-react";
 
 const STATUS_FLOW = [
@@ -87,6 +92,8 @@ export default function WorkOrderDetail() {
   const workOrderId = parseInt(id || "0", 10);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [showRejectForm, setShowRejectForm] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState("");
 
   const { data: wo, isLoading } = useGetWorkOrder(workOrderId, {
     query: { enabled: !!workOrderId, queryKey: getGetWorkOrderQueryKey(workOrderId) },
@@ -125,9 +132,11 @@ export default function WorkOrderDetail() {
   };
 
   const handleApproval = (approved: boolean) => {
-    approveOrder.mutate({ id: workOrderId, data: { approved, rejectionReason: "" } as any }, {
+    approveOrder.mutate({ id: workOrderId, data: { approved, rejectionReason: approved ? "" : rejectionReason } as any }, {
       onSuccess: () => {
-        toast({ title: approved ? "Approved — moving to repair" : "Rejected — order cancelled" });
+        toast({ title: approved ? "Approved — repair can now begin" : "Rejected — order has been cancelled" });
+        setShowRejectForm(false);
+        setRejectionReason("");
         invalidate();
       },
       onError: () => toast({ title: "Failed to update approval", variant: "destructive" }),
@@ -252,27 +261,125 @@ export default function WorkOrderDetail() {
         )}
       </div>
 
-      {/* Customer Approval Block */}
-      {wo.status === "awaiting_approval" && wo.customerApprovalStatus === "pending" && (
-        <div className="bg-gradient-to-r from-amber-500/10 to-amber-500/5 border border-amber-500/30 rounded-xl p-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center shrink-0">
-               <AlertTriangle className="w-5 h-5 text-amber-600" />
+      {/* Customer Approval Block — full-width, unmissable */}
+      {wo.status === "awaiting_approval" && (
+        <div className="border-2 border-amber-400 dark:border-amber-600 rounded-xl overflow-hidden shadow-lg">
+          {/* Header stripe */}
+          <div className="bg-amber-400 dark:bg-amber-600 px-6 py-3 flex items-center gap-3">
+            <Clock className="w-5 h-5 text-amber-900 dark:text-white shrink-0" />
+            <div className="flex-1">
+              <span className="font-extrabold text-amber-900 dark:text-white uppercase tracking-widest text-sm">
+                Waiting for Customer Approval
+              </span>
             </div>
-            <div>
-              <h3 className="font-extrabold text-lg text-amber-800 dark:text-amber-500 tracking-tight">Client Approval Required</h3>
-              <p className="text-sm font-medium text-amber-700/80 dark:text-amber-500/80 mt-1">
-                Estimated repair cost: <span className="font-mono font-bold text-amber-900 dark:text-amber-400 ml-1">{wo.estimatedCost ? `SAR ${Number(wo.estimatedCost).toLocaleString()}` : "Not set"}</span>
+            <Badge className="bg-amber-900/20 text-amber-900 dark:bg-white/20 dark:text-white border-0 font-bold uppercase tracking-wide text-[10px]">
+              Action Required
+            </Badge>
+          </div>
+
+          <div className="bg-amber-50/70 dark:bg-amber-900/10 p-6 space-y-5">
+            {/* Explanation */}
+            <div className="flex gap-3 items-start">
+              <FileText className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <p className="text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
+                The mechanic has finished inspecting the vehicle and found what needs to be repaired.
+                Before any repair work can begin, <strong>the customer must agree to the estimated cost</strong>.
+                Record their decision below — approve to start the repair, or reject to cancel the order.
               </p>
             </div>
-          </div>
-          <div className="flex gap-3 w-full md:w-auto">
-            <Button className="flex-1 md:flex-none font-bold tracking-wide" onClick={() => handleApproval(true)} disabled={approveOrder.isPending}>
-              AUTHORIZE REPAIR
-            </Button>
-            <Button variant="outline" className="flex-1 md:flex-none font-bold tracking-wide border-amber-500/30 text-amber-700 hover:bg-amber-500/10" onClick={() => handleApproval(false)} disabled={approveOrder.isPending}>
-              REJECT
-            </Button>
+
+            {/* Cost + services summary */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="bg-white dark:bg-zinc-900 rounded-lg border border-amber-200 dark:border-amber-800 p-4 flex items-center gap-4">
+                <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center shrink-0">
+                  <DollarSign className="w-5 h-5 text-amber-600" />
+                </div>
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground">Estimated Total</p>
+                  <p className="font-mono font-extrabold text-2xl text-amber-700 dark:text-amber-400">
+                    {wo.estimatedCost ? `SAR ${Number(wo.estimatedCost).toLocaleString()}` : <span className="text-muted-foreground text-lg">Not set</span>}
+                  </p>
+                  {wo.laborCost && (
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Labor: SAR {Number(wo.laborCost).toLocaleString()} · Parts: SAR {Number(wo.partsCost ?? 0).toLocaleString()}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-zinc-900 rounded-lg border border-amber-200 dark:border-amber-800 p-4">
+                <p className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-2">Services to be performed</p>
+                {wo.serviceTypes && (wo.serviceTypes as string[]).length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {(wo.serviceTypes as string[]).map(s => (
+                      <Badge key={s} variant="outline" className="text-[10px] uppercase font-bold tracking-wide bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-900/30 dark:border-amber-700 dark:text-amber-300">
+                        {s.replace(/_/g, " ")}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-sm text-muted-foreground">No services listed</span>
+                )}
+                {inspection?.diagnosisNotes && (
+                  <p className="text-xs text-muted-foreground mt-2 italic border-t border-amber-100 dark:border-amber-800 pt-2">
+                    "{inspection.diagnosisNotes}"
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Approve / Reject actions */}
+            {!showRejectForm ? (
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <Button
+                  className="flex-1 sm:flex-none bg-emerald-500 hover:bg-emerald-600 text-white font-bold tracking-wide shadow-md text-sm h-11 px-8"
+                  onClick={() => handleApproval(true)}
+                  disabled={approveOrder.isPending}
+                >
+                  <ThumbsUp className="w-4 h-4 mr-2" />
+                  CUSTOMER APPROVED — START REPAIR
+                </Button>
+                <Button
+                  variant="outline"
+                  className="flex-1 sm:flex-none font-bold tracking-wide border-red-300 text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/20 h-11 px-6 text-sm"
+                  onClick={() => setShowRejectForm(true)}
+                  disabled={approveOrder.isPending}
+                >
+                  <ThumbsDown className="w-4 h-4 mr-2" />
+                  CUSTOMER REJECTED
+                </Button>
+              </div>
+            ) : (
+              <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 space-y-3">
+                <p className="text-sm font-bold text-red-700 dark:text-red-400">
+                  Why did the customer reject? (optional — for your records)
+                </p>
+                <Textarea
+                  placeholder="e.g. Cost too high, will return later..."
+                  value={rejectionReason}
+                  onChange={(e) => setRejectionReason(e.target.value)}
+                  className="bg-white dark:bg-zinc-900 border-red-200 dark:border-red-700 text-sm resize-none"
+                  rows={2}
+                />
+                <div className="flex gap-2">
+                  <Button
+                    className="bg-red-600 hover:bg-red-700 text-white font-bold tracking-wide text-xs"
+                    onClick={() => handleApproval(false)}
+                    disabled={approveOrder.isPending}
+                  >
+                    <XCircle className="w-3.5 h-3.5 mr-1.5" />
+                    CONFIRM REJECTION
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="text-muted-foreground text-xs font-semibold"
+                    onClick={() => { setShowRejectForm(false); setRejectionReason(""); }}
+                  >
+                    Back
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
