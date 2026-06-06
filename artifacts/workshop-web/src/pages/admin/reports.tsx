@@ -3,19 +3,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { DollarSign, TrendingUp, TrendingDown, ArrowRightLeft, Activity } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 export default function Reports() {
+  const { t } = useTranslation(["reports", "common"]);
   const { data: report, isLoading } = useGetFinancialReport();
+  const currency = t("common:currency");
 
   return (
     <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-6">
       <div className="border-b border-border/50 pb-6">
         <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wider mb-2">
            <Activity className="w-3.5 h-3.5 text-primary" />
-           <span>Financials</span>
+           <span>{t("reports:eyebrow")}</span>
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Performance Metrics</h1>
-        <p className="text-muted-foreground mt-1 text-sm">Aggregate revenue, cost, and margin analysis.</p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-foreground">{t("reports:title")}</h1>
+        <p className="text-muted-foreground mt-1 text-sm">{t("reports:subtitle")}</p>
       </div>
       
       {isLoading ? (
@@ -30,56 +33,56 @@ export default function Reports() {
       ) : (
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            <Card className="shadow-sm border-l-4 border-l-blue-500">
+            <Card className="shadow-sm border-s-4 border-s-blue-500">
               <CardHeader className="pb-2">
                 <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                  <ArrowRightLeft className="w-4 h-4 text-blue-500" /> Total Revenue
+                  <ArrowRightLeft className="w-4 h-4 text-blue-500" /> {t("reports:cards.totalRevenue")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-extrabold font-mono tracking-tight text-foreground">SAR {Number(report?.totalRevenue ?? 0).toLocaleString()}</p>
+                <p className="text-3xl font-extrabold font-mono tracking-tight text-foreground">{currency} {Number(report?.totalRevenue ?? 0).toLocaleString()}</p>
                 <div className="flex items-center gap-4 mt-3 pt-3 border-t border-border/50 text-xs">
                    <div className="flex flex-col">
-                      <span className="text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">Labor</span>
+                      <span className="text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">{t("reports:cards.labor")}</span>
                       <span className="font-mono font-medium">{(report?.laborRevenue ?? 0).toLocaleString()}</span>
                    </div>
                    <div className="flex flex-col">
-                      <span className="text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">Parts</span>
+                      <span className="text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">{t("reports:cards.parts")}</span>
                       <span className="font-mono font-medium">{(report?.partsRevenue ?? 0).toLocaleString()}</span>
                    </div>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="shadow-sm border-l-4 border-l-red-500">
+            <Card className="shadow-sm border-s-4 border-s-red-500">
               <CardHeader className="pb-2">
                 <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                  <TrendingDown className="w-4 h-4 text-red-500" /> Total Costs
+                  <TrendingDown className="w-4 h-4 text-red-500" /> {t("reports:cards.totalCosts")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-extrabold font-mono tracking-tight text-foreground">SAR {Number(report?.totalCost ?? 0).toLocaleString()}</p>
+                <p className="text-3xl font-extrabold font-mono tracking-tight text-foreground">{currency} {Number(report?.totalCost ?? 0).toLocaleString()}</p>
                 <div className="mt-3 pt-3 border-t border-border/50 text-xs text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">
-                   Parts purchases & overhead
+                   {t("reports:cards.costsCaption")}
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="shadow-sm border-l-4 border-l-emerald-500 lg:col-span-2">
+            <Card className="shadow-sm border-s-4 border-s-emerald-500 lg:col-span-2">
               <CardHeader className="pb-2">
                 <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
-                  <span className="flex items-center gap-2"><TrendingUp className="w-4 h-4 text-emerald-500" /> Net Profit</span>
+                  <span className="flex items-center gap-2"><TrendingUp className="w-4 h-4 text-emerald-500" /> {t("reports:cards.netProfit")}</span>
                   <span className="text-[10px] bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
-                    {report?.totalRevenue ? Math.round((Number(report.netProfit) / Number(report.totalRevenue)) * 100) : 0}% MARGIN
+                    {report?.totalRevenue ? Math.round((Number(report.netProfit) / Number(report.totalRevenue)) * 100) : 0}% {t("reports:cards.margin")}
                   </span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-extrabold font-mono tracking-tight text-emerald-600 dark:text-emerald-500">SAR {Number(report?.netProfit ?? 0).toLocaleString()}</p>
+                <p className="text-3xl font-extrabold font-mono tracking-tight text-emerald-600 dark:text-emerald-500">{currency} {Number(report?.netProfit ?? 0).toLocaleString()}</p>
                 <div className="mt-3 pt-3 border-t border-border/50 text-xs flex gap-6">
                    <div className="flex flex-col">
-                      <span className="text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">Pending Invoices</span>
-                      <span className="font-mono font-medium text-amber-600 dark:text-amber-500">{Number(report?.pendingInvoicesAmount ?? 0).toLocaleString()} SAR</span>
+                      <span className="text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">{t("reports:cards.pendingInvoices")}</span>
+                      <span className="font-mono font-medium text-amber-600 dark:text-amber-500">{Number(report?.pendingInvoicesAmount ?? 0).toLocaleString()} {currency}</span>
                    </div>
                 </div>
               </CardContent>
@@ -89,7 +92,7 @@ export default function Reports() {
           <Card className="shadow-sm">
             <CardHeader className="border-b border-border/50 pb-4">
               <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                Revenue & Cost Trends (12 Months)
+                {t("reports:chart.title")}
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-6">
@@ -126,14 +129,14 @@ export default function Reports() {
                       dx={-10}
                     />
                     <Tooltip 
-                      formatter={(value: number) => [`SAR ${value.toLocaleString()}`, undefined]}
+                      formatter={(value: number) => [`${currency} ${value.toLocaleString()}`, undefined]}
                       contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid var(--color-border)', backgroundColor: 'var(--color-card)', color: 'var(--color-foreground)', fontFamily: 'var(--font-mono)' }}
                       labelStyle={{ fontFamily: 'var(--font-sans)', fontWeight: 600, marginBottom: 8, color: 'var(--color-muted-foreground)' }}
                     />
                     <Legend wrapperStyle={{ paddingTop: 20, fontSize: 12, fontWeight: 500 }} iconType="circle" />
-                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#3b82f6" fillOpacity={1} fill="url(#colorRev)" strokeWidth={2} />
-                    <Area type="monotone" dataKey="cost" name="Cost" stroke="#ef4444" fillOpacity={1} fill="url(#colorCost)" strokeWidth={2} />
-                    <Area type="monotone" dataKey="profit" name="Profit" stroke="#10b981" fillOpacity={1} fill="url(#colorProfit)" strokeWidth={2} />
+                    <Area type="monotone" dataKey="revenue" name={t("reports:chart.revenue")} stroke="#3b82f6" fillOpacity={1} fill="url(#colorRev)" strokeWidth={2} />
+                    <Area type="monotone" dataKey="cost" name={t("reports:chart.cost")} stroke="#ef4444" fillOpacity={1} fill="url(#colorCost)" strokeWidth={2} />
+                    <Area type="monotone" dataKey="profit" name={t("reports:chart.profit")} stroke="#10b981" fillOpacity={1} fill="url(#colorProfit)" strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>

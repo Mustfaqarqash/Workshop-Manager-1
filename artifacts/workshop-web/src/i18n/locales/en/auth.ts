@@ -1,0 +1,15 @@
+export default {
+  operatorId: "Operator ID",
+  identifierPlaceholder: "Username or Phone",
+  passcode: "Passcode",
+  clearanceLevel: "Clearance Level",
+  admin: "Admin",
+  mechanic: "Mechanic",
+  engageSystem: "ENGAGE SYSTEM",
+  authenticating: "AUTHENTICATING...",
+  systemBuild: "System Build 2.4.1 · Merc-Benz Standard",
+  validationDescription: "Please enter both identifier and password.",
+  invalidCredentials: "Invalid credentials for the selected role.",
+  notFoundTitle: "404 Page Not Found",
+  notFoundMessage: "Did you forget to add the page to the router?",
+};

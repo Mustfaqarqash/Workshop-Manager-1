@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
+import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
   Car,
@@ -80,6 +81,7 @@ export default function TaskDetail() {
   const workOrderId = parseInt(id || "0", 10);
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation(["mechanic", "common"]);
   const queryClient = useQueryClient();
 
   // Fetch work order and inspections
@@ -159,9 +161,9 @@ export default function TaskDetail() {
         );
       }
       queryClient.invalidateQueries({ queryKey: ["listInspections"] });
-      toast({ title: "Inspection record committed" });
+      toast({ title: t("mechanic:toast.inspectionSaved") });
     } catch {
-      toast({ title: "Failed to save record", variant: "destructive" });
+      toast({ title: t("mechanic:toast.inspectionFailed"), variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -178,22 +180,22 @@ export default function TaskDetail() {
       } as any,
     }, {
       onSuccess: () => {
-        toast({ title: `${part.name} assigned to task` });
+        toast({ title: t("mechanic:toast.partAssigned", { name: part.name }) });
         setPartSearch("");
         setShowPartSearch(false);
         queryClient.invalidateQueries({ queryKey: ["listWorkOrderParts"] });
       },
-      onError: () => toast({ title: "Failed to assign part", variant: "destructive" }),
+      onError: () => toast({ title: t("mechanic:toast.partFailed"), variant: "destructive" }),
     });
   };
 
   const handleStatusUpdate = (newStatus: string) => {
     updateStatus.mutate({ id: workOrderId, data: { status: newStatus as any } }, {
       onSuccess: () => {
-        toast({ title: "Workflow status advanced" });
+        toast({ title: t("mechanic:toast.statusAdvanced") });
         queryClient.invalidateQueries({ queryKey: getGetWorkOrderQueryKey(workOrderId) });
       },
-      onError: () => toast({ title: "Failed to advance status", variant: "destructive" }),
+      onError: () => toast({ title: t("mechanic:toast.statusFailed"), variant: "destructive" }),
     });
   };
 
@@ -212,9 +214,9 @@ export default function TaskDetail() {
   if (!wo) return (
     <div className="p-8 text-center flex flex-col items-center justify-center min-h-[400px]">
       <Wrench className="w-12 h-12 text-muted-foreground/30 mb-4" />
-      <p className="text-lg font-medium text-foreground">Task Segment Not Found</p>
+      <p className="text-lg font-medium text-foreground">{t("mechanic:detail.notFound")}</p>
       <Link href="/mechanic/dashboard">
-        <Button variant="outline" className="mt-4 font-bold tracking-wide">RETURN TO WORKSPACE</Button>
+        <Button variant="outline" className="mt-4 font-bold tracking-wide">{t("mechanic:detail.returnToWorkspace")}</Button>
       </Link>
     </div>
   );
@@ -228,8 +230,8 @@ export default function TaskDetail() {
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div>
           <Link href="/mechanic/dashboard">
-            <Button variant="ghost" size="sm" className="-ml-3 mb-2 text-muted-foreground font-semibold text-xs tracking-wider">
-              <ArrowLeft className="w-4 h-4 mr-1" /> MY TASKS
+            <Button variant="ghost" size="sm" className="-ms-3 mb-2 text-muted-foreground font-semibold text-xs tracking-wider">
+              <ArrowLeft className="w-4 h-4 me-1 rtl-mirror" /> {t("mechanic:detail.myTasks")}
             </Button>
           </Link>
           <div className="flex items-center gap-3">
@@ -238,7 +240,7 @@ export default function TaskDetail() {
           </div>
           <div className="flex gap-2 mt-3 flex-wrap items-center">
             <Badge variant="outline" className="text-xs px-2.5 py-0.5 uppercase tracking-wider font-bold bg-background shadow-sm border-border/60">
-              {wo.status?.replace(/_/g, " ")}
+              {t(`common:status.${wo.status}`)}
             </Badge>
             <Badge variant="secondary" className="text-xs px-2.5 py-0.5 uppercase tracking-wider font-bold">
               {(wo as any).vehicle?.type}
@@ -249,8 +251,8 @@ export default function TaskDetail() {
 
         <div className="flex gap-2 shrink-0 bg-card p-2 rounded-lg border border-border/60 shadow-sm">
           <Button onClick={handleSaveInspection} disabled={saving} variant="outline" className="font-bold text-xs tracking-wider shadow-sm">
-            <Save className="w-3.5 h-3.5 mr-1.5" />
-            {saving ? "SAVING..." : "SAVE DRAFT"}
+            <Save className="w-3.5 h-3.5 me-1.5" />
+            {saving ? t("common:actions.saving") : t("mechanic:detail.saveDraft")}
           </Button>
           {nextStep && (
             <Button
@@ -258,8 +260,8 @@ export default function TaskDetail() {
               disabled={updateStatus.isPending}
               className="font-bold text-xs tracking-wider shadow-sm"
             >
-              <Check className="w-3.5 h-3.5 mr-1.5" />
-              {nextStep.label}
+              <Check className="w-3.5 h-3.5 me-1.5" />
+              {t(`mechanic:nextAction.${wo.status}`)}
             </Button>
           )}
         </div>
@@ -271,24 +273,24 @@ export default function TaskDetail() {
             <Card className="shadow-sm border-border/60">
               <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
                 <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
-                  <ClipboardList className="w-4 h-4 text-primary" /> Task Context
+                  <ClipboardList className="w-4 h-4 text-primary" /> {t("mechanic:detail.taskContext")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-4 space-y-5">
                 <div className="flex flex-col">
-                   <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">Client Complaint</span>
+                   <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">{t("mechanic:detail.clientComplaint")}</span>
                    <div className="bg-muted/30 p-3 rounded-md border border-border/50 text-sm leading-relaxed text-foreground font-medium">
-                      {wo.customerComplaint || <span className="text-muted-foreground italic font-normal">No specific complaint recorded.</span>}
+                      {wo.customerComplaint || <span className="text-muted-foreground italic font-normal">{t("mechanic:detail.noComplaint")}</span>}
                    </div>
                 </div>
                 
                 {wo.serviceTypes && (wo.serviceTypes as string[]).length > 0 && (
                    <div className="border-t border-border/50 pt-4">
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-2 block">Authorized Services</span>
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-2 block">{t("mechanic:detail.authorizedServices")}</span>
                       <div className="flex flex-wrap gap-1.5">
                          {(wo.serviceTypes as string[]).map(s => (
                            <Badge key={s} variant="secondary" className="uppercase font-bold tracking-wider text-[10px]">
-                             {s.replace(/_/g, " ")}
+                             {t(`mechanic:serviceTypes.${s}`, s.replace(/_/g, " "))}
                            </Badge>
                          ))}
                       </div>
@@ -300,30 +302,30 @@ export default function TaskDetail() {
             <Card className="shadow-sm border-border/60">
               <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
                 <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
-                  <Wrench className="w-4 h-4 text-primary" /> Technical Notes
+                  <Wrench className="w-4 h-4 text-primary" /> {t("mechanic:detail.technicalNotes")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-4 space-y-4">
                 <div className="flex flex-col">
                    <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5 flex justify-between">
-                      Diagnostics
+                      {t("mechanic:detail.diagnostics")}
                       {diagnosisNotes.length > 0 && <Check className="w-3 h-3 text-emerald-500" />}
                    </label>
                    <textarea
                      className="w-full min-h-[120px] text-sm bg-background border border-border/60 rounded-md p-3 resize-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary shadow-sm"
-                     placeholder="Record scan results, physical observations, etc..."
+                     placeholder={t("mechanic:detail.diagnosticsPlaceholder")}
                      value={diagnosisNotes}
                      onChange={e => setDiagnosisNotes(e.target.value)}
                    />
                 </div>
                 <div className="flex flex-col">
                    <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5 flex justify-between">
-                      Repair Execution
+                      {t("mechanic:detail.repairExecution")}
                       {repairNotes.length > 0 && <Check className="w-3 h-3 text-emerald-500" />}
                    </label>
                    <textarea
                      className="w-full min-h-[120px] text-sm bg-background border border-border/60 rounded-md p-3 resize-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary shadow-sm"
-                     placeholder="Detail work performed, torque specs used, etc..."
+                     placeholder={t("mechanic:detail.repairPlaceholder")}
                      value={repairNotes}
                      onChange={e => setRepairNotes(e.target.value)}
                    />
@@ -339,12 +341,12 @@ export default function TaskDetail() {
             <Card className="shadow-sm border-border/60">
               <CardHeader className="bg-muted/30 pb-3 border-b border-border/50 flex flex-row items-center justify-between">
                 <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-primary" /> Multipoint Inspection
+                  <AlertCircle className="w-4 h-4 text-primary" /> {t("mechanic:inspection.title")}
                 </CardTitle>
                 <div className="flex gap-2.5 text-[10px] font-mono tracking-widest font-bold">
-                  <span className="text-muted-foreground">{completedItems}/{checklistItems.length} CHK</span>
-                  {repairItems > 0 && <span className="text-red-500">{repairItems} FAIL</span>}
-                  {attentionItems > 0 && <span className="text-amber-500">{attentionItems} WARN</span>}
+                  <span className="text-muted-foreground">{t("mechanic:inspection.checked", { done: completedItems, total: checklistItems.length })}</span>
+                  {repairItems > 0 && <span className="text-red-500">{t("mechanic:inspection.fail", { count: repairItems })}</span>}
+                  {attentionItems > 0 && <span className="text-amber-500">{t("mechanic:inspection.warn", { count: attentionItems })}</span>}
                 </div>
               </CardHeader>
               <CardContent className="p-0">
@@ -360,7 +362,7 @@ export default function TaskDetail() {
                              "hover:bg-muted/20"
                            }`}>
                              <span className="text-xs font-bold uppercase tracking-wider text-foreground">
-                               {item.replace(/_/g, " ")}
+                               {t(`mechanic:checklist.${item}`, item.replace(/_/g, " "))}
                              </span>
                              <div className="flex gap-1 bg-muted/50 p-1 rounded border border-border/50">
                                {STATUS_BUTTONS.map(btn => {
@@ -373,7 +375,7 @@ export default function TaskDetail() {
                                          isActive ? btn.activeCls : btn.cls
                                        }`}
                                      >
-                                       {btn.label}
+                                       {t(`mechanic:statusButtons.${btn.value}`)}
                                      </button>
                                   );
                                })}
@@ -393,7 +395,7 @@ export default function TaskDetail() {
                              "hover:bg-muted/20"
                            }`}>
                              <span className="text-xs font-bold uppercase tracking-wider text-foreground">
-                               {item.replace(/_/g, " ")}
+                               {t(`mechanic:checklist.${item}`, item.replace(/_/g, " "))}
                              </span>
                              <div className="flex gap-1 bg-muted/50 p-1 rounded border border-border/50">
                                {STATUS_BUTTONS.map(btn => {
@@ -406,7 +408,7 @@ export default function TaskDetail() {
                                          isActive ? btn.activeCls : btn.cls
                                        }`}
                                      >
-                                       {btn.label}
+                                       {t(`mechanic:statusButtons.${btn.value}`)}
                                      </button>
                                   );
                                })}
@@ -423,20 +425,20 @@ export default function TaskDetail() {
             <Card className="shadow-sm border-border/60">
               <CardHeader className="bg-muted/30 pb-3 border-b border-border/50 flex flex-row items-center justify-between">
                 <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
-                  <Package className="w-4 h-4 text-primary" /> Parts Requisition
+                  <Package className="w-4 h-4 text-primary" /> {t("mechanic:parts.title")}
                 </CardTitle>
                 <Button size="sm" variant="ghost" className="h-7 text-[10px] font-bold tracking-wider px-2" onClick={() => setShowPartSearch(!showPartSearch)}>
-                  <Plus className="w-3 h-3 mr-1" /> REQUISITION PART
+                  <Plus className="w-3 h-3 me-1" /> {t("mechanic:parts.requisition")}
                 </Button>
               </CardHeader>
               <CardContent className="p-0">
                 {showPartSearch && (
                   <div className="p-4 bg-muted/20 border-b border-border/50">
                     <div className="relative shadow-sm">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <Input
-                        className="pl-9 h-10 bg-background border-border/60 font-mono text-sm uppercase placeholder:normal-case focus-visible:ring-primary"
-                        placeholder="Scan or enter part code..."
+                        className="ps-9 h-10 bg-background border-border/60 font-mono text-sm uppercase placeholder:normal-case focus-visible:ring-primary"
+                        placeholder={t("mechanic:parts.searchPlaceholder")}
                         value={partSearch}
                         onChange={e => setPartSearch(e.target.value)}
                         autoFocus
@@ -459,18 +461,18 @@ export default function TaskDetail() {
                             <div className="flex items-center gap-4">
                               <div className="flex flex-col items-end">
                                  <span className={`font-mono font-bold text-xs ${part.isLowStock ? 'text-destructive' : 'text-foreground'}`}>
-                                    {part.quantityInStock} IN STOCK
+                                    {t("mechanic:parts.inStock", { count: part.quantityInStock })}
                                  </span>
-                                 {part.isLowStock && <span className="text-[9px] uppercase font-bold text-destructive">Low Level</span>}
+                                 {part.isLowStock && <span className="text-[9px] uppercase font-bold text-destructive">{t("mechanic:parts.lowLevel")}</span>}
                               </div>
                               <Button size="sm" onClick={() => handleAddPart(part)} disabled={part.quantityInStock <= 0} className="font-bold text-[10px] tracking-wider h-7 px-3">
-                                 ADD
+                                 {t("mechanic:parts.add")}
                               </Button>
                             </div>
                           </div>
                         ))}
                         {partsResult?.length === 0 && (
-                          <p className="px-4 py-4 text-center text-sm font-medium text-muted-foreground">No matching inventory records.</p>
+                          <p className="px-4 py-4 text-center text-sm font-medium text-muted-foreground">{t("mechanic:parts.noMatching")}</p>
                         )}
                       </div>
                     )}
@@ -478,24 +480,24 @@ export default function TaskDetail() {
                 )}
                 
                 {parts && (parts as any[]).length > 0 ? (
-                  <table className="w-full text-sm text-left">
+                  <table className="w-full text-sm text-start">
                      <thead className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold bg-background border-b border-border/50">
                         <tr>
-                           <th className="px-4 py-2 w-16 text-center">QTY</th>
-                           <th className="px-4 py-2 border-l border-border/30">Component Ref</th>
+                           <th className="px-4 py-2 w-16 text-center">{t("mechanic:parts.qty")}</th>
+                           <th className="px-4 py-2 border-s border-border/30 text-start">{t("mechanic:parts.componentRef")}</th>
                         </tr>
                      </thead>
                      <tbody className="divide-y divide-border/40 font-mono text-xs">
                         {(parts as any[]).map((p: any) => (
                            <tr key={p.id} className="hover:bg-muted/20">
                               <td className="px-4 py-3 text-center font-bold text-sm bg-muted/20">{p.quantity}</td>
-                              <td className="px-4 py-3 border-l border-border/30">
+                              <td className="px-4 py-3 border-s border-border/30">
                                  <div className="flex items-center justify-between font-sans">
                                     <div className="flex flex-col">
                                        <span className="font-bold text-sm text-foreground">{p.part?.name ?? "—"}</span>
                                        <span className="text-[10px] text-muted-foreground font-mono mt-0.5">{p.part?.partNumber}</span>
                                     </div>
-                                    <Badge variant="outline" className="text-[9px] bg-background">ASSIGNED</Badge>
+                                    <Badge variant="outline" className="text-[9px] bg-background">{t("mechanic:parts.assigned")}</Badge>
                                  </div>
                               </td>
                            </tr>
@@ -505,7 +507,7 @@ export default function TaskDetail() {
                 ) : (
                   <div className="p-8 text-center text-muted-foreground">
                      <Package className="w-8 h-8 mx-auto opacity-30 mb-2" />
-                     <p className="text-sm font-medium">No parts requisitioned yet.</p>
+                     <p className="text-sm font-medium">{t("mechanic:parts.noParts")}</p>
                   </div>
                 )}
               </CardContent>

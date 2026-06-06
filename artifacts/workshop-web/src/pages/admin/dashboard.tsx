@@ -38,6 +38,8 @@ import {
   Legend,
 } from "recharts";
 import { Link } from "wouter";
+import { useTranslation } from "react-i18next";
+import { formatDate } from "@/lib/format";
 
 const STATUS_COLORS: Record<string, string> = {
   new: "bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
@@ -69,7 +71,7 @@ function StatCard({
 }) {
   return (
     <Card className={`relative overflow-hidden transition-all duration-200 ${alert ? "border-destructive/50 bg-destructive/5 shadow-sm shadow-destructive/10" : "hover:border-primary/30 hover:shadow-sm"}`}>
-      <div className={`absolute top-0 right-0 p-3 opacity-10 ${alert ? "text-destructive" : "text-primary"}`}>
+      <div className={`absolute top-0 end-0 p-3 opacity-10 ${alert ? "text-destructive" : "text-primary"}`}>
         <Icon className="w-16 h-16 transform rotate-12" />
       </div>
       <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0 relative z-10">
@@ -99,6 +101,7 @@ function StatCard({
 }
 
 export default function AdminDashboard() {
+  const { t } = useTranslation(["dashboard", "common", "workOrders"]);
   const { data: stats, isLoading: statsLoading } = useGetDashboardStats({
     query: { queryKey: ["dashboardStats"] },
   });
@@ -120,7 +123,7 @@ export default function AdminDashboard() {
   });
 
   const fmtSAR = (v: number) =>
-    `SAR ${Math.round(v).toLocaleString()}`;
+    `${t("common:currency")} ${Math.round(v).toLocaleString()}`;
 
   return (
     <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-8">
@@ -128,16 +131,16 @@ export default function AdminDashboard() {
         <div>
           <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wider mb-2">
             <Activity className="w-3.5 h-3.5 text-primary" />
-            <span>Systems Online</span>
+            <span>{t("dashboard:systemsOnline")}</span>
             <span className="w-1 h-1 rounded-full bg-border mx-1"></span>
-            <span>{new Date().toLocaleDateString("en-GB", { weekday: "short", year: "numeric", month: "short", day: "numeric" })}</span>
+            <span>{formatDate(new Date(), { weekday: "short", year: "numeric", month: "short", day: "numeric" })}</span>
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Workshop Command Center</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">{t("dashboard:title")}</h1>
         </div>
         <Link href="/admin/intake">
           <button className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded border border-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] text-sm font-bold tracking-wide transition-all hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]">
             <PlusIcon className="w-4 h-4" />
-            NEW INTAKE
+            {t("dashboard:newIntake")}
           </button>
         </Link>
       </div>
@@ -145,45 +148,45 @@ export default function AdminDashboard() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <StatCard
-          title="Active Vehicles"
+          title={t("dashboard:kpi.activeVehicles")}
           value={stats?.vehiclesInWorkshop ?? 0}
-          subtitle="Currently on premises"
+          subtitle={t("dashboard:kpi.activeVehiclesSub")}
           icon={Car}
           isLoading={statsLoading}
         />
         <StatCard
-          title="Open Orders"
+          title={t("dashboard:kpi.openOrders")}
           value={stats?.openWorkOrders ?? 0}
-          subtitle="Active jobs"
+          subtitle={t("dashboard:kpi.openOrdersSub")}
           icon={Wrench}
           isLoading={statsLoading}
         />
         <StatCard
-          title="Revenue (MTD)"
+          title={t("dashboard:kpi.revenueMtd")}
           value={stats?.monthlyRevenue ? `${(stats.monthlyRevenue / 1000).toFixed(1)}k` : "0"}
-          subtitle="SAR this month"
+          subtitle={t("dashboard:kpi.revenueMtdSub")}
           icon={Wallet}
           isLoading={statsLoading}
         />
         <StatCard
-          title="Customers"
+          title={t("dashboard:kpi.customers")}
           value={stats?.totalCustomers ?? 0}
-          subtitle="Registered profiles"
+          subtitle={t("dashboard:kpi.customersSub")}
           icon={Users}
           isLoading={statsLoading}
         />
         <StatCard
-          title="Approvals"
+          title={t("dashboard:kpi.approvals")}
           value={stats?.pendingApprovals ?? 0}
-          subtitle="Awaiting client OK"
+          subtitle={t("dashboard:kpi.approvalsSub")}
           icon={ClipboardCheck}
           alert={(stats?.pendingApprovals ?? 0) > 0}
           isLoading={statsLoading}
         />
         <StatCard
-          title="Low Stock"
+          title={t("dashboard:kpi.lowStock")}
           value={stats?.lowStockParts ?? 0}
-          subtitle="Parts below threshold"
+          subtitle={t("dashboard:kpi.lowStockSub")}
           icon={PackageX}
           alert={(stats?.lowStockParts ?? 0) > 0}
           isLoading={statsLoading}
@@ -197,7 +200,7 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-primary" />
-                Financial Trajectory
+                {t("dashboard:charts.financialTrajectory")}
               </CardTitle>
             </div>
           </CardHeader>
@@ -240,8 +243,8 @@ export default function AdminDashboard() {
                       itemStyle={{ fontWeight: 600 }}
                     />
                     <Legend wrapperStyle={{ fontSize: 12, paddingTop: '20px' }} iconType="circle" />
-                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#f97316" fill="url(#revGrad)" strokeWidth={2} activeDot={{ r: 4, strokeWidth: 0, fill: '#f97316' }} />
-                    <Area type="monotone" dataKey="cost" name="Cost" stroke="#64748b" fill="url(#costGrad)" strokeWidth={2} activeDot={{ r: 4, strokeWidth: 0, fill: '#64748b' }} />
+                    <Area type="monotone" dataKey="revenue" name={t("dashboard:charts.revenue")} stroke="#f97316" fill="url(#revGrad)" strokeWidth={2} activeDot={{ r: 4, strokeWidth: 0, fill: '#f97316' }} />
+                    <Area type="monotone" dataKey="cost" name={t("dashboard:charts.cost")} stroke="#64748b" fill="url(#costGrad)" strokeWidth={2} activeDot={{ r: 4, strokeWidth: 0, fill: '#64748b' }} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -255,11 +258,11 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
                 <ClipboardCheck className="w-4 h-4 text-primary" />
-                Active Queue
+                {t("dashboard:charts.activeQueue")}
               </CardTitle>
               <Link href="/admin/work-orders">
                 <span className="text-xs font-semibold text-primary hover:underline cursor-pointer flex items-center">
-                  VIEW ALL <ChevronRight className="w-3 h-3 ml-0.5" />
+                  {t("common:actions.viewAll")} <ChevronRight className="w-3 h-3 ms-0.5 rtl-mirror" />
                 </span>
               </Link>
             </div>
@@ -282,11 +285,11 @@ export default function AdminDashboard() {
                           className={`text-[10px] px-1.5 py-0 uppercase tracking-wider font-semibold border ${STATUS_COLORS[order.status] ?? "bg-zinc-100"}`}
                           variant="outline"
                         >
-                          {order.status.replace(/_/g, " ")}
+                          {t(`common:status.${order.status}`)}
                         </Badge>
                       </div>
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span className="font-medium truncate mr-2">{order.customer?.fullName ?? "—"}</span>
+                        <span className="font-medium truncate me-2">{order.customer?.fullName ?? "—"}</span>
                         <span className="shrink-0 font-mono">{order.vehicle?.plate ?? "—"}</span>
                       </div>
                     </div>
@@ -295,7 +298,7 @@ export default function AdminDashboard() {
                 {(!recentOrders || recentOrders.length === 0) && (
                   <div className="flex flex-col items-center justify-center p-8 text-center h-full">
                     <ClipboardCheck className="w-8 h-8 text-muted-foreground/30 mb-2" />
-                    <p className="text-sm font-medium text-muted-foreground">No active orders</p>
+                    <p className="text-sm font-medium text-muted-foreground">{t("dashboard:charts.noActiveOrders")}</p>
                   </div>
                 )}
               </div>
@@ -310,14 +313,14 @@ export default function AdminDashboard() {
           <CardHeader className="border-b border-border/50 pb-4">
             <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-primary" />
-              Service Distribution
+              {t("dashboard:charts.serviceDistribution")}
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-6">
             {!faultTypes || faultTypes.length === 0 ? (
               <div className="h-[240px] flex flex-col items-center justify-center text-sm text-muted-foreground">
                 <AlertTriangle className="w-8 h-8 text-muted-foreground/30 mb-2" />
-                No diagnostic data yet
+                {t("dashboard:charts.noDiagnosticData")}
               </div>
             ) : (
               <div className="h-[240px] w-full flex items-center">
@@ -342,17 +345,17 @@ export default function AdminDashboard() {
                       <Tooltip 
                         contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid var(--color-border)', backgroundColor: 'var(--color-card)', color: 'var(--color-foreground)' }}
                         itemStyle={{ fontWeight: 600 }}
-                        formatter={(val: number) => [val, 'Incidents']}
+                        formatter={(val: number) => [val, t("dashboard:charts.incidents")]}
                       />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
-                <div className="w-1/2 pl-4 flex flex-col justify-center space-y-3">
+                <div className="w-1/2 ps-4 flex flex-col justify-center space-y-3">
                   {faultTypes.slice(0, 5).map((fault, i) => (
                     <div key={fault.serviceType} className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 truncate pr-2">
+                      <div className="flex items-center gap-2 truncate pe-2">
                         <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }}></div>
-                        <span className="truncate capitalize font-medium">{fault.serviceType.replace(/_/g, " ")}</span>
+                        <span className="truncate capitalize font-medium">{t(`workOrders:serviceTypes.${fault.serviceType}`, { defaultValue: fault.serviceType.replace(/_/g, " ") })}</span>
                       </div>
                       <span className="font-mono font-bold">{fault.count}</span>
                     </div>
@@ -368,7 +371,7 @@ export default function AdminDashboard() {
           <CardHeader className="border-b border-border/50 pb-4">
             <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
               <Users className="w-4 h-4 text-primary" />
-              Operator Output
+              {t("dashboard:charts.operatorOutput")}
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-6">
@@ -377,7 +380,7 @@ export default function AdminDashboard() {
             ) : !mechanicData || mechanicData.length === 0 ? (
               <div className="h-[240px] flex flex-col items-center justify-center text-sm text-muted-foreground">
                 <Users className="w-8 h-8 text-muted-foreground/30 mb-2" />
-                No operator data yet
+                {t("dashboard:charts.noOperatorData")}
               </div>
             ) : (
               <div className="h-[240px] w-full">
@@ -390,7 +393,7 @@ export default function AdminDashboard() {
                       contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid var(--color-border)', backgroundColor: 'var(--color-card)', color: 'var(--color-foreground)' }}
                       cursor={{ fill: 'var(--color-muted)' }}
                     />
-                    <Bar dataKey="completedOrders" name="Jobs Completed" fill="#f97316" radius={[0, 4, 4, 0]} barSize={20} />
+                    <Bar dataKey="completedOrders" name={t("dashboard:charts.jobsCompleted")} fill="#f97316" radius={[0, 4, 4, 0]} barSize={20} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

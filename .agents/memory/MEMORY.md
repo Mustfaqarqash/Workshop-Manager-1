@@ -1,2 +1,3 @@
 - [Orval hook call pattern](orval-hook-pattern.md) — generated hooks take params DIRECTLY as first arg, never wrapped in `{ params: {...} }`
 - [Workshop app overview](workshop-overview.md) — WorkshopOS stack, credentials, DB schema, route map, status flow
+- [WorkshopOS i18n / RTL conventions](i18n-rtl-conventions.md) — AR/RTL: logical Tailwind utils + rtl-mirror; dates via src/lib/format.ts forcing Latin digits; currency via common:currency; verify inner pages by typecheck not screenshot.

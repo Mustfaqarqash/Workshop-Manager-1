@@ -1,0 +1,15 @@
+export default {
+  operatorId: "معرّف المشغّل",
+  identifierPlaceholder: "اسم المستخدم أو الهاتف",
+  passcode: "رمز الدخول",
+  clearanceLevel: "مستوى الصلاحية",
+  admin: "مدير",
+  mechanic: "فني",
+  engageSystem: "دخول النظام",
+  authenticating: "جارٍ المصادقة...",
+  systemBuild: "إصدار النظام 2.4.1 · معيار مرسيدس بنز",
+  validationDescription: "الرجاء إدخال المعرّف وكلمة المرور معاً.",
+  invalidCredentials: "بيانات الدخول غير صحيحة للدور المحدد.",
+  notFoundTitle: "404 الصفحة غير موجودة",
+  notFoundMessage: "هل نسيت إضافة الصفحة إلى المسار؟",
+};

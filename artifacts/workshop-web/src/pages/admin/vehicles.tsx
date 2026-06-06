@@ -1,6 +1,8 @@
 import { useListVehicles } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { formatDate } from "@/lib/format";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +11,7 @@ import { Car, Search, Filter, Plus, ChevronRight } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function Vehicles() {
+  const { t } = useTranslation(["vehicles", "common"]);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [, setLocation] = useLocation();
@@ -23,34 +26,34 @@ export default function Vehicles() {
     <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-6 h-[calc(100vh-3.5rem)] flex flex-col">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 shrink-0">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Fleet Registry</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Manage serviced vehicles and history.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">{t("vehicles:title")}</h1>
+          <p className="text-muted-foreground mt-1 text-sm">{t("vehicles:subtitle")}</p>
         </div>
         <Button onClick={() => setLocation("/admin/intake")} className="font-bold tracking-wide shadow-sm">
-          <Plus className="w-4 h-4 mr-2" />
-          NEW INTAKE
+          <Plus className="w-4 h-4 me-2" />
+          {t("vehicles:newIntake")}
         </Button>
       </div>
 
       {/* Integrated Toolbar */}
       <div className="bg-card border border-border rounded-t-lg p-3 flex flex-col sm:flex-row gap-3 items-center justify-between shrink-0 shadow-sm z-10 relative">
         <div className="relative w-full sm:max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
-            placeholder="Search by plate or VIN..." 
+            placeholder={t("vehicles:searchPlaceholder")} 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 bg-background h-9 text-sm focus-visible:ring-1 border-border/60 font-mono"
+            className="ps-9 bg-background h-9 text-sm focus-visible:ring-1 border-border/60 font-mono"
           />
         </div>
         <div className="flex gap-2 w-full sm:w-auto">
           <Select value={typeFilter} onValueChange={setTypeFilter}>
             <SelectTrigger className="w-[180px] h-9 text-xs font-semibold tracking-wider bg-background border-border/60">
-              <Filter className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
-              <SelectValue placeholder="FILTER TYPE" />
+              <Filter className="w-3.5 h-3.5 me-2 text-muted-foreground" />
+              <SelectValue placeholder={t("vehicles:filterType")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all" className="text-xs font-medium tracking-wide">ALL TYPES</SelectItem>
+              <SelectItem value="all" className="text-xs font-medium tracking-wide">{t("vehicles:allTypes")}</SelectItem>
               <SelectItem value="vito" className="text-xs font-medium tracking-wide">VITO</SelectItem>
               <SelectItem value="sprinter" className="text-xs font-medium tracking-wide">SPRINTER</SelectItem>
               <SelectItem value="atego" className="text-xs font-medium tracking-wide">ATEGO</SelectItem>
@@ -69,15 +72,15 @@ export default function Vehicles() {
           </div>
         ) : (
           <div className="flex-1 overflow-auto">
-            <table className="w-full text-sm text-left">
+            <table className="w-full text-sm text-start">
               <thead className="text-xs text-muted-foreground uppercase tracking-wider font-semibold bg-muted/50 sticky top-0 z-10 backdrop-blur-sm border-b border-border">
                 <tr>
-                  <th className="px-4 py-3 font-medium w-32">Plate</th>
-                  <th className="px-4 py-3 font-medium">Type / Model</th>
-                  <th className="px-4 py-3 font-medium">Year</th>
-                  <th className="px-4 py-3 font-medium">Owner</th>
-                  <th className="px-4 py-3 font-medium text-right">Mileage</th>
-                  <th className="px-4 py-3 font-medium text-right">Last Service</th>
+                  <th className="px-4 py-3 font-medium w-32">{t("vehicles:table.plate")}</th>
+                  <th className="px-4 py-3 font-medium">{t("vehicles:table.typeModel")}</th>
+                  <th className="px-4 py-3 font-medium">{t("vehicles:table.year")}</th>
+                  <th className="px-4 py-3 font-medium">{t("vehicles:table.owner")}</th>
+                  <th className="px-4 py-3 font-medium text-end">{t("vehicles:table.mileage")}</th>
+                  <th className="px-4 py-3 font-medium text-end">{t("vehicles:table.lastService")}</th>
                   <th className="px-4 py-3 w-10"></th>
                 </tr>
               </thead>
@@ -88,7 +91,7 @@ export default function Vehicles() {
                     onClick={() => setLocation(`/admin/vehicles/${vehicle.id}`)}
                     className="hover:bg-muted/50 transition-colors cursor-pointer group"
                   >
-                    <td className="px-4 py-3 font-mono font-bold text-foreground group-hover:text-primary transition-colors text-base tracking-widest bg-background/50 border-r border-border/20 shadow-[inset_-1px_0_0_rgba(0,0,0,0.05)]">
+                    <td className="px-4 py-3 font-mono font-bold text-foreground group-hover:text-primary transition-colors text-base tracking-widest bg-background/50 border-e border-border/20 shadow-[inset_-1px_0_0_rgba(0,0,0,0.05)]">
                       {vehicle.plate}
                     </td>
                     <td className="px-4 py-3">
@@ -97,7 +100,7 @@ export default function Vehicles() {
                           {vehicle.type}
                         </span>
                         <span className="text-sm font-medium">
-                          {vehicle.subModel || "Standard"}
+                          {vehicle.subModel || t("vehicles:standard")}
                         </span>
                       </div>
                     </td>
@@ -113,14 +116,14 @@ export default function Vehicles() {
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono text-muted-foreground tabular-nums text-xs">
-                      {vehicle.currentMileage ? `${vehicle.currentMileage.toLocaleString()} KM` : "—"}
+                    <td className="px-4 py-3 text-end font-mono text-muted-foreground tabular-nums text-xs">
+                      {vehicle.currentMileage ? `${vehicle.currentMileage.toLocaleString()} ${t("vehicles:km")}` : "—"}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono text-muted-foreground tabular-nums text-xs">
-                      {vehicle.lastServiceDate ? new Date(vehicle.lastServiceDate).toLocaleDateString('en-GB') : "—"}
+                    <td className="px-4 py-3 text-end font-mono text-muted-foreground tabular-nums text-xs">
+                      {vehicle.lastServiceDate ? formatDate(vehicle.lastServiceDate) : "—"}
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <ChevronRight className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary transition-colors inline-block" />
+                    <td className="px-4 py-3 text-end">
+                      <ChevronRight className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary transition-colors inline-block rtl-mirror" />
                     </td>
                   </tr>
                 ))}
@@ -129,8 +132,8 @@ export default function Vehicles() {
                     <td colSpan={7}>
                       <div className="flex flex-col items-center justify-center p-12 text-center h-full">
                         <Car className="w-12 h-12 text-muted-foreground/30 mb-3" />
-                        <p className="text-base font-medium text-foreground">No vehicles found</p>
-                        <p className="text-sm text-muted-foreground mt-1">Adjust search parameters.</p>
+                        <p className="text-base font-medium text-foreground">{t("vehicles:empty.title")}</p>
+                        <p className="text-sm text-muted-foreground mt-1">{t("vehicles:empty.subtitle")}</p>
                       </div>
                     </td>
                   </tr>

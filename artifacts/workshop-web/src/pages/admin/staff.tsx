@@ -1,5 +1,6 @@
 import { useListStaff } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,19 +18,20 @@ const AVAILABILITY_COLORS: Record<string, string> = {
 export default function Staff() {
   const [, setLocation] = useLocation();
   const { user } = useAuth();
+  const { t } = useTranslation(["staff", "common"]);
   const { data: staff, isLoading } = useListStaff({});
 
   return (
     <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-6">
       <div className="flex justify-between items-end border-b border-border/50 pb-6">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Personnel</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Workshop mechanics, technicians, and administration.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">{t("staff:title")}</h1>
+          <p className="text-muted-foreground mt-1 text-sm">{t("staff:subtitle")}</p>
         </div>
         {user?.role === 'admin' && (
           <Button onClick={() => setLocation("/admin/staff/new")} className="font-bold tracking-wide shadow-sm">
-            <Plus className="w-4 h-4 mr-2" />
-            ONBOARD STAFF
+            <Plus className="w-4 h-4 me-2" />
+            {t("staff:onboard")}
           </Button>
         )}
       </div>
@@ -62,7 +64,7 @@ export default function Staff() {
               className="overflow-hidden flex flex-col hover:border-primary/40 hover:shadow-md transition-all cursor-pointer group"
               onClick={() => setLocation(`/admin/staff/${member.id}`)}
             >
-              <div className="absolute top-0 left-0 w-1 h-full bg-border group-hover:bg-primary transition-colors"></div>
+              <div className="absolute top-0 start-0 w-1 h-full bg-border group-hover:bg-primary transition-colors"></div>
               <CardHeader className="pb-3 pt-5 px-5">
                 <div className="flex justify-between items-start">
                   <div className="flex items-center gap-4">
@@ -76,10 +78,10 @@ export default function Staff() {
                       <h3 className="font-bold text-lg leading-tight text-foreground group-hover:text-primary transition-colors">{member.fullName}</h3>
                       <div className="flex items-center gap-2 mt-1">
                         <span className="text-[10px] font-mono tracking-wider font-semibold uppercase text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                          {member.role}
+                          {t(`common:roles.${member.role}`)}
                         </span>
                         <Badge variant="outline" className={`text-[9px] px-1.5 py-0 uppercase tracking-widest font-bold border ${AVAILABILITY_COLORS[member.availability] ?? "bg-zinc-100"}`}>
-                          {member.availability.replace('_', ' ')}
+                          {t(`staff:availability.${member.availability}`)}
                         </Badge>
                       </div>
                     </div>
@@ -92,9 +94,9 @@ export default function Staff() {
                   <div className="flex items-center gap-2">
                      <Wrench className="w-4 h-4 text-muted-foreground/60" />
                      <div className="flex flex-col">
-                        <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Spec</span>
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:card.spec")}</span>
                         <span className="font-medium capitalize text-xs">
-                          {member.specialization ? member.specialization.replace('_', ' ') : "General"}
+                          {member.specialization ? t(`staff:specializations.${member.specialization}`) : t("staff:specializations.general")}
                         </span>
                      </div>
                   </div>
@@ -102,7 +104,7 @@ export default function Staff() {
                   <div className="flex items-center gap-2">
                      <ClipboardList className="w-4 h-4 text-muted-foreground/60" />
                      <div className="flex flex-col">
-                        <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Active Jobs</span>
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:card.activeJobs")}</span>
                         <span className="font-medium font-mono text-xs">{member.activeOrderCount || 0}</span>
                      </div>
                   </div>
@@ -110,7 +112,7 @@ export default function Staff() {
                   <div className="flex items-center gap-2">
                      <Phone className="w-4 h-4 text-muted-foreground/60" />
                      <div className="flex flex-col">
-                        <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Contact</span>
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:card.contact")}</span>
                         <span className="font-mono text-xs">{member.phone}</span>
                      </div>
                   </div>
@@ -119,8 +121,8 @@ export default function Staff() {
                      <div className="flex items-center gap-2">
                         <DollarSign className="w-4 h-4 text-muted-foreground/60" />
                         <div className="flex flex-col">
-                           <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Base</span>
-                           <span className="font-mono text-xs tabular-nums font-medium">SAR {member.baseSalary.toLocaleString()}</span>
+                           <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:card.base")}</span>
+                           <span className="font-mono text-xs tabular-nums font-medium">{t("common:currency")} {member.baseSalary.toLocaleString()}</span>
                         </div>
                      </div>
                   )}
@@ -131,7 +133,7 @@ export default function Staff() {
           {(!staff || staff.length === 0) && (
             <div className="col-span-full py-16 flex flex-col items-center justify-center border border-dashed rounded-lg bg-card">
               <Users className="w-12 h-12 mb-4 text-muted-foreground/30" />
-              <p className="text-base font-medium text-foreground">No personnel records found</p>
+              <p className="text-base font-medium text-foreground">{t("staff:empty")}</p>
             </div>
           )}
         </div>

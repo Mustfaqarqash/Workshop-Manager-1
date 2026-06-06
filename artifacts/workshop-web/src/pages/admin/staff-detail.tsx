@@ -1,6 +1,8 @@
 import { useGetStaff, useGetStaffPerformance, useListWorkOrders, useListSalaries, useUpdateStaff, useCreateStaff, getGetStaffPerformanceQueryKey, getListWorkOrdersQueryKey, getListSalariesQueryKey } from "@workspace/api-client-react";
 import { useParams, Link, useLocation } from "wouter";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { formatDate } from "@/lib/format";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +43,7 @@ export default function StaffDetail() {
   const staffId = parseInt(id || "0", 10);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { t } = useTranslation(["staff", "common"]);
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(isNew);
   const [form, setForm] = useState<any>({
@@ -76,25 +79,25 @@ export default function StaffDetail() {
   const handleSave = () => {
     if (isNew) {
       if (!form.fullName || !form.phone || !form.password) {
-        toast({ title: "Validation Error", description: "Name, phone and password are required", variant: "destructive" });
+        toast({ title: t("common:toast.validationError"), description: t("staff:toast.requiredFields"), variant: "destructive" });
         return;
       }
       createStaff.mutate({ data: form }, {
         onSuccess: (data: any) => {
-          toast({ title: `Profile created: ${data.fullName}` });
+          toast({ title: t("staff:toast.profileCreated", { name: data.fullName }) });
           queryClient.invalidateQueries({ queryKey: ["listStaff"] });
           setLocation(`/admin/staff/${data.id}`);
         },
-        onError: () => toast({ title: "Failed to create profile", variant: "destructive" }),
+        onError: () => toast({ title: t("staff:toast.createFailed"), variant: "destructive" }),
       });
     } else {
       updateStaff.mutate({ id: staffId, data: form }, {
         onSuccess: () => {
-          toast({ title: "Profile updated successfully" });
+          toast({ title: t("staff:toast.profileUpdated") });
           queryClient.invalidateQueries({ queryKey: ["getGetStaff", staffId] });
           setEditing(false);
         },
-        onError: () => toast({ title: "Update failed", variant: "destructive" }),
+        onError: () => toast({ title: t("staff:toast.updateFailed"), variant: "destructive" }),
       });
     }
   };
@@ -112,9 +115,9 @@ export default function StaffDetail() {
   if (!isNew && !staff) return (
     <div className="p-8 text-center flex flex-col items-center justify-center min-h-[400px]">
       <User className="w-12 h-12 text-muted-foreground/30 mb-4" />
-      <p className="text-lg font-medium text-foreground">Personnel Not Found</p>
+      <p className="text-lg font-medium text-foreground">{t("staff:detail.notFound")}</p>
       <Link href="/admin/staff">
-        <Button variant="outline" className="mt-4 font-bold tracking-wide">RETURN TO DIRECTORY</Button>
+        <Button variant="outline" className="mt-4 font-bold tracking-wide">{t("staff:detail.returnToDirectory")}</Button>
       </Link>
     </div>
   );
@@ -122,62 +125,62 @@ export default function StaffDetail() {
   const EditForm = () => (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
       <div>
-        <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Full Name *</label>
+        <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">{t("staff:form.fullName")}</label>
         <Input value={form.fullName ?? ""} onChange={e => setForm((p: any) => ({ ...p, fullName: e.target.value }))} className="h-9 font-medium bg-background border-border/60 focus-visible:ring-1" />
       </div>
       <div>
-        <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Phone *</label>
+        <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">{t("staff:form.phone")}</label>
         <Input value={form.phone ?? ""} onChange={e => setForm((p: any) => ({ ...p, phone: e.target.value }))} className="h-9 font-mono bg-background border-border/60 focus-visible:ring-1" />
       </div>
       <div>
-        <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Email</label>
+        <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">{t("staff:form.email")}</label>
         <Input value={form.email ?? ""} onChange={e => setForm((p: any) => ({ ...p, email: e.target.value }))} className="h-9 font-medium bg-background border-border/60 focus-visible:ring-1" />
       </div>
       {isNew && (
         <div>
-          <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">System Password *</label>
+          <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">{t("staff:form.password")}</label>
           <Input type="password" value={form.password ?? ""} onChange={e => setForm((p: any) => ({ ...p, password: e.target.value }))} className="h-9 font-mono tracking-widest bg-background border-border/60 focus-visible:ring-1" />
         </div>
       )}
       <div className="border-t border-border/50 col-span-1 sm:col-span-2 mt-2 pt-4 grid grid-cols-1 sm:grid-cols-3 gap-5">
          <div>
-           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">System Role</label>
+           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">{t("staff:form.systemRole")}</label>
            <select className="w-full h-9 rounded-md border border-border/60 px-3 text-sm font-medium bg-background" value={form.role ?? "mechanic"} onChange={e => setForm((p: any) => ({ ...p, role: e.target.value }))}>
-             <option value="mechanic">Mechanic</option>
-             <option value="receptionist">Receptionist</option>
-             <option value="admin">Administrator</option>
+             <option value="mechanic">{t("common:roles.mechanic")}</option>
+             <option value="receptionist">{t("common:roles.receptionist")}</option>
+             <option value="admin">{t("common:roles.admin")}</option>
            </select>
          </div>
          <div>
-           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Specialization</label>
+           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">{t("staff:form.specialization")}</label>
            <select className="w-full h-9 rounded-md border border-border/60 px-3 text-sm font-medium bg-background capitalize" value={form.specialization ?? ""} onChange={e => setForm((p: any) => ({ ...p, specialization: e.target.value }))}>
-             <option value="">— General —</option>
-             {SPECIALIZATION_OPTIONS.map(o => <option key={o} value={o}>{o.replace(/_/g, ' ')}</option>)}
+             <option value="">{t("staff:form.generalOption")}</option>
+             {SPECIALIZATION_OPTIONS.map(o => <option key={o} value={o}>{t(`staff:specializations.${o}`)}</option>)}
            </select>
          </div>
          <div>
-           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Status</label>
+           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">{t("staff:form.status")}</label>
            <select className="w-full h-9 rounded-md border border-border/60 px-3 text-sm font-medium bg-background capitalize" value={form.availability ?? "available"} onChange={e => setForm((p: any) => ({ ...p, availability: e.target.value }))}>
-             <option value="available">Available</option>
-             <option value="busy">Busy</option>
-             <option value="on_leave">On Leave</option>
+             <option value="available">{t("staff:availability.available")}</option>
+             <option value="busy">{t("staff:availability.busy")}</option>
+             <option value="on_leave">{t("staff:availability.on_leave")}</option>
            </select>
          </div>
       </div>
       
       <div className="border-t border-border/50 col-span-1 sm:col-span-2 mt-2 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-5">
          <div>
-           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Base Salary (SAR)</label>
+           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">{t("staff:form.baseSalary")} ({t("common:currency")})</label>
            <Input type="number" value={form.baseSalary ?? ""} onChange={e => setForm((p: any) => ({ ...p, baseSalary: e.target.value }))} className="h-9 font-mono bg-background border-border/60 focus-visible:ring-1" />
          </div>
          <div>
-           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Commission Rate %</label>
+           <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">{t("staff:form.commissionRate")}</label>
            <Input type="number" value={form.commissionPercent ?? "0"} onChange={e => setForm((p: any) => ({ ...p, commissionPercent: e.target.value }))} className="h-9 font-mono bg-background border-border/60 focus-visible:ring-1" />
          </div>
       </div>
       
       <div className="col-span-1 sm:col-span-2 mt-2 pt-4 border-t border-border/50">
-        <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">Internal Notes</label>
+        <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block mb-1">{t("staff:form.internalNotes")}</label>
         <textarea className="w-full min-h-[80px] rounded-md border border-border/60 px-3 py-2 text-sm bg-background resize-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" value={form.notes ?? ""} onChange={e => setForm((p: any) => ({ ...p, notes: e.target.value }))} />
       </div>
     </div>
@@ -189,29 +192,29 @@ export default function StaffDetail() {
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div>
           <Link href="/admin/staff">
-            <Button variant="ghost" size="sm" className="-ml-3 mb-2 text-muted-foreground font-semibold text-xs tracking-wider">
-              <ArrowLeft className="w-4 h-4 mr-1" /> DIRECTORY
+            <Button variant="ghost" size="sm" className="-ms-3 mb-2 text-muted-foreground font-semibold text-xs tracking-wider">
+              <ArrowLeft className="w-4 h-4 me-1 rtl-mirror" /> {t("staff:detail.directory")}
             </Button>
           </Link>
           {isNew ? (
-            <h1 className="text-4xl font-extrabold tracking-tight">Onboard Personnel</h1>
+            <h1 className="text-4xl font-extrabold tracking-tight">{t("staff:detail.onboardTitle")}</h1>
           ) : (
             <>
               <h1 className="text-4xl font-extrabold tracking-tight">{staff?.fullName}</h1>
               <div className="flex gap-2 mt-3 font-mono text-sm items-center flex-wrap">
-                <span className="text-muted-foreground text-xs uppercase tracking-wider font-sans font-semibold">ID:</span>
+                <span className="text-muted-foreground text-xs uppercase tracking-wider font-sans font-semibold">{t("staff:detail.idLabel")}</span>
                 <span className="font-bold bg-muted px-2 py-0.5 rounded border border-border/50 text-xs">{staff?.id}</span>
                 <span className="mx-1 text-border">|</span>
                 <Badge variant="secondary" className="uppercase tracking-wider text-[10px] font-bold px-2 py-0.5 rounded-sm">
-                   {staff?.role}
+                   {staff?.role ? t(`common:roles.${staff.role}`) : ""}
                 </Badge>
                 {staff?.specialization && (
                    <Badge variant="outline" className="uppercase tracking-wider text-[10px] font-bold px-2 py-0.5 rounded-sm border-border/60">
-                     {staff.specialization.replace(/_/g, ' ')}
+                     {t(`staff:specializations.${staff.specialization}`)}
                    </Badge>
                 )}
                 <Badge variant="outline" className={`text-[10px] px-2 py-0 uppercase tracking-wider font-bold border ${AVAILABILITY_COLORS[staff?.availability ?? ""] ?? "bg-zinc-100"}`}>
-                  {staff?.availability?.replace(/_/g, " ")}
+                  {staff?.availability ? t(`staff:availability.${staff.availability}`) : ""}
                 </Badge>
               </div>
             </>
@@ -223,16 +226,16 @@ export default function StaffDetail() {
             <>
               {!isNew && (
                 <Button size="sm" variant="outline" onClick={() => { setEditing(false); setForm(staff); }} className="font-bold text-xs tracking-wider">
-                  CANCEL
+                  {t("staff:detail.cancel")}
                 </Button>
               )}
               <Button size="sm" onClick={handleSave} disabled={updateStaff.isPending || createStaff.isPending} className="font-bold text-xs tracking-wider shadow-sm">
-                {(updateStaff.isPending || createStaff.isPending) ? "SAVING..." : isNew ? "CREATE PROFILE" : "SAVE DATA"}
+                {(updateStaff.isPending || createStaff.isPending) ? t("staff:detail.saving") : isNew ? t("staff:detail.createProfile") : t("staff:detail.saveData")}
               </Button>
             </>
           ) : (
             <Button size="sm" variant="outline" onClick={() => { setForm(staff); setEditing(true); }} className="font-bold text-xs tracking-wider shadow-sm">
-              <Edit className="w-3.5 h-3.5 mr-1.5" /> EDIT FILE
+              <Edit className="w-3.5 h-3.5 me-1.5" /> {t("staff:detail.editFile")}
             </Button>
           )}
         </div>
@@ -243,7 +246,7 @@ export default function StaffDetail() {
         <Card className="shadow-sm border-border/60">
           <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
             <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
-              <Briefcase className="w-4 h-4 text-primary" /> Personnel Data File
+              <Briefcase className="w-4 h-4 text-primary" /> {t("staff:detail.dataFile")}
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-5">
@@ -261,10 +264,10 @@ export default function StaffDetail() {
             {performance && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
-                  { label: "Jobs Completed", value: (performance as any).ordersCompleted ?? 0 },
-                  { label: "Rating Avg", value: (performance as any).avgRating ? `${Number((performance as any).avgRating).toFixed(1)}` : "—", star: true },
-                  { label: "Revenue Gen", value: `SAR ${Number((performance as any).revenueGenerated ?? 0).toLocaleString()}`, small: true },
-                  { label: "Active Items", value: staff?.activeOrderCount ?? 0, hl: (staff?.activeOrderCount ?? 0) > 0 },
+                  { label: t("staff:kpi.jobsCompleted"), value: (performance as any).ordersCompleted ?? 0 },
+                  { label: t("staff:kpi.ratingAvg"), value: (performance as any).avgRating ? `${Number((performance as any).avgRating).toFixed(1)}` : "—", star: true },
+                  { label: t("staff:kpi.revenueGen"), value: `${t("common:currency")} ${Number((performance as any).revenueGenerated ?? 0).toLocaleString()}`, small: true },
+                  { label: t("staff:kpi.activeItems"), value: staff?.activeOrderCount ?? 0, hl: (staff?.activeOrderCount ?? 0) > 0 },
                 ].map(({ label, value, star, hl, small }) => (
                   <Card key={label} className={`shadow-none border-border/60 ${hl ? 'border-primary/40 bg-primary/5' : 'bg-muted/30'}`}>
                     <CardContent className="p-4 flex flex-col items-center text-center justify-center h-full">
@@ -285,17 +288,17 @@ export default function StaffDetail() {
             <Card className="shadow-sm border-border/60">
               <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
                 <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
-                  <Wrench className="w-4 h-4 text-primary" /> Active & Recent Assignments
+                  <Wrench className="w-4 h-4 text-primary" /> {t("staff:assignments.title")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0 overflow-auto">
                 {workOrders && (workOrders as any[]).length > 0 ? (
-                  <table className="w-full text-sm text-left">
+                  <table className="w-full text-sm text-start">
                      <thead className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold bg-background border-b border-border/50">
                         <tr>
-                           <th className="px-4 py-2 font-medium">Order ID</th>
-                           <th className="px-4 py-2 font-medium">Vehicle</th>
-                           <th className="px-4 py-2 font-medium">Status</th>
+                           <th className="px-4 py-2 font-medium">{t("staff:assignments.orderId")}</th>
+                           <th className="px-4 py-2 font-medium">{t("staff:assignments.vehicle")}</th>
+                           <th className="px-4 py-2 font-medium">{t("staff:assignments.status")}</th>
                         </tr>
                      </thead>
                      <tbody className="divide-y divide-border/40">
@@ -316,7 +319,7 @@ export default function StaffDetail() {
                              </td>
                              <td className="px-4 py-3">
                                <Badge variant="outline" className={`text-[9px] px-1.5 py-0 uppercase tracking-wider font-bold border ${STATUS_COLORS[wo.status] ?? "bg-zinc-100"}`}>
-                                 {wo.status?.replace(/_/g, " ")}
+                                 {wo.status ? t(`common:status.${wo.status}`) : ""}
                                </Badge>
                              </td>
                           </tr>
@@ -326,7 +329,7 @@ export default function StaffDetail() {
                 ) : (
                   <div className="p-8 text-center">
                      <ClipboardList className="w-8 h-8 mx-auto text-muted-foreground/30 mb-2" />
-                     <p className="text-sm font-medium text-muted-foreground">No recent assignments.</p>
+                     <p className="text-sm font-medium text-muted-foreground">{t("staff:assignments.empty")}</p>
                   </div>
                 )}
               </CardContent>
@@ -338,7 +341,7 @@ export default function StaffDetail() {
             <Card className="shadow-sm border-border/60">
               <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
                 <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
-                  <User className="w-4 h-4 text-primary" /> Contact Details
+                  <User className="w-4 h-4 text-primary" /> {t("staff:contact.title")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-4 space-y-4">
@@ -347,7 +350,7 @@ export default function StaffDetail() {
                       <Phone className="w-4 h-4 text-muted-foreground" />
                    </div>
                    <div className="flex flex-col">
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Phone Number</span>
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:contact.phoneNumber")}</span>
                       <span className="font-mono text-sm font-bold">{staff?.phone || "—"}</span>
                    </div>
                 </div>
@@ -358,7 +361,7 @@ export default function StaffDetail() {
                          <span className="text-muted-foreground font-bold font-mono">@</span>
                       </div>
                       <div className="flex flex-col">
-                         <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Email Address</span>
+                         <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:contact.emailAddress")}</span>
                          <span className="font-medium text-sm">{staff.email}</span>
                       </div>
                    </div>
@@ -371,21 +374,21 @@ export default function StaffDetail() {
             <Card className="shadow-sm border-border/60">
               <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
                 <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
-                  <DollarSign className="w-4 h-4 text-primary" /> Contract Terms
+                  <DollarSign className="w-4 h-4 text-primary" /> {t("staff:contract.title")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-4 space-y-3">
                 <div className="flex justify-between items-center py-1">
-                  <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Base Salary</span>
-                  <span className="font-mono font-bold">SAR {Number(staff?.baseSalary ?? 0).toLocaleString()}</span>
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:contract.baseSalary")}</span>
+                  <span className="font-mono font-bold">{t("common:currency")} {Number(staff?.baseSalary ?? 0).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between items-center py-1">
-                  <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Commission Rate</span>
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:contract.commissionRate")}</span>
                   <Badge variant="outline" className="font-mono text-[10px] font-bold bg-background">{staff?.commissionPercent ?? 0}%</Badge>
                 </div>
                 <div className="flex justify-between items-center py-1 border-t border-border/50 pt-2 mt-1">
-                  <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Hire Date</span>
-                  <span className="font-mono text-xs font-semibold">{staff?.hireDate ? new Date(staff.hireDate).toLocaleDateString("en-GB") : "—"}</span>
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:contract.hireDate")}</span>
+                  <span className="font-mono text-xs font-semibold">{formatDate(staff?.hireDate)}</span>
                 </div>
               </CardContent>
             </Card>
@@ -394,16 +397,16 @@ export default function StaffDetail() {
             <Card className="shadow-sm border-border/60">
               <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
                 <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-primary" /> Payroll Log
+                  <TrendingUp className="w-4 h-4 text-primary" /> {t("staff:payroll.title")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0 overflow-auto">
                 {salaries && (salaries as any[]).length > 0 ? (
-                  <table className="w-full text-sm text-left">
+                  <table className="w-full text-sm text-start">
                      <thead className="text-[9px] text-muted-foreground uppercase tracking-widest font-bold bg-background border-b border-border/50">
                         <tr>
-                           <th className="px-3 py-2">Period</th>
-                           <th className="px-3 py-2 text-right">Total Out</th>
+                           <th className="px-3 py-2">{t("staff:payroll.period")}</th>
+                           <th className="px-3 py-2 text-end">{t("staff:payroll.totalOut")}</th>
                            <th className="px-3 py-2 w-10"></th>
                         </tr>
                      </thead>
@@ -411,8 +414,8 @@ export default function StaffDetail() {
                         {(salaries as any[]).map((sal: any) => (
                           <tr key={sal.id} className="hover:bg-muted/20 transition-colors">
                              <td className="px-3 py-2.5 font-bold">{sal.month}/{sal.year}</td>
-                             <td className="px-3 py-2.5 text-right font-medium">SAR {Number(sal.totalAmount).toLocaleString()}</td>
-                             <td className="px-3 py-2.5 text-right">
+                             <td className="px-3 py-2.5 text-end font-medium">{t("common:currency")} {Number(sal.totalAmount).toLocaleString()}</td>
+                             <td className="px-3 py-2.5 text-end">
                                 <div className={`w-2 h-2 rounded-full inline-block ${sal.status === 'paid' ? 'bg-emerald-500' : 'bg-amber-500'}`}></div>
                              </td>
                           </tr>
@@ -421,7 +424,7 @@ export default function StaffDetail() {
                   </table>
                 ) : (
                   <div className="p-6 text-center">
-                     <span className="text-xs font-medium text-muted-foreground">No payroll records.</span>
+                     <span className="text-xs font-medium text-muted-foreground">{t("staff:payroll.empty")}</span>
                   </div>
                 )}
               </CardContent>

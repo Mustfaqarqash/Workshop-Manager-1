@@ -1,6 +1,8 @@
 import { useParams, Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { formatDateTime } from "@/lib/format";
 import {
   useGetWorkOrder,
   useUpdateWorkOrderStatus,
@@ -42,17 +44,6 @@ const STATUS_FLOW = [
   "ready_for_testing", "ready_for_delivery", "delivered"
 ];
 
-const STATUS_LABELS: Record<string, string> = {
-  new: "New",
-  under_inspection: "Inspection",
-  awaiting_approval: "Awaiting Approval",
-  in_repair: "In Repair",
-  ready_for_testing: "Testing",
-  ready_for_delivery: "Ready",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
-
 const STATUS_COLORS: Record<string, string> = {
   new: "bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
   under_inspection: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
@@ -79,16 +70,8 @@ const NEXT_STATUS: Record<string, string> = {
   ready_for_delivery: "delivered",
 };
 
-const NEXT_STATUS_LABEL: Record<string, string> = {
-  new: "Start Inspection",
-  under_inspection: "Send for Approval",
-  awaiting_approval: "Begin Repair",
-  in_repair: "Ready for Testing",
-  ready_for_testing: "Ready for Delivery",
-  ready_for_delivery: "Mark Delivered",
-};
-
 export default function WorkOrderDetail() {
+  const { t } = useTranslation(["workOrders", "common", "mechanic"]);
   const { id } = useParams();
   const workOrderId = parseInt(id || "0", 10);
   const { toast } = useToast();
@@ -120,27 +103,27 @@ export default function WorkOrderDetail() {
     const next = NEXT_STATUS[wo.status];
     if (!next) return;
     updateStatus.mutate({ id: workOrderId, data: { status: next as any } }, {
-      onSuccess: () => { toast({ title: `Status advanced to ${STATUS_LABELS[next]}` }); invalidate(); },
-      onError: () => toast({ title: "Failed to update status", variant: "destructive" }),
+      onSuccess: () => { toast({ title: t("workOrders:detail.toast.statusAdvanced", { status: t(`common:status.${next}`) }) }); invalidate(); },
+      onError: () => toast({ title: t("workOrders:detail.toast.statusFailed"), variant: "destructive" }),
     });
   };
 
   const handleCancel = () => {
     updateStatus.mutate({ id: workOrderId, data: { status: "cancelled" as any } }, {
-      onSuccess: () => { toast({ title: "Work order cancelled" }); invalidate(); },
-      onError: () => toast({ title: "Failed to cancel", variant: "destructive" }),
+      onSuccess: () => { toast({ title: t("workOrders:detail.toast.cancelled") }); invalidate(); },
+      onError: () => toast({ title: t("workOrders:detail.toast.cancelFailed"), variant: "destructive" }),
     });
   };
 
   const handleApproval = (approved: boolean) => {
     approveOrder.mutate({ id: workOrderId, data: { approved, rejectionReason: approved ? "" : rejectionReason } as any }, {
       onSuccess: () => {
-        toast({ title: approved ? "Approved — repair can now begin" : "Rejected — order has been cancelled" });
+        toast({ title: approved ? t("workOrders:detail.toast.approved") : t("workOrders:detail.toast.rejected") });
         setShowRejectForm(false);
         setRejectionReason("");
         invalidate();
       },
-      onError: () => toast({ title: "Failed to update approval", variant: "destructive" }),
+      onError: () => toast({ title: t("workOrders:detail.toast.approvalFailed"), variant: "destructive" }),
     });
   };
 
@@ -158,9 +141,9 @@ export default function WorkOrderDetail() {
   if (!wo) return (
     <div className="p-8 text-center flex flex-col items-center justify-center min-h-[400px]">
       <Wrench className="w-12 h-12 text-muted-foreground/30 mb-4" />
-      <p className="text-lg font-medium text-foreground">Order Not Found</p>
+      <p className="text-lg font-medium text-foreground">{t("workOrders:detail.notFound")}</p>
       <Link href="/admin/work-orders">
-        <Button variant="outline" className="mt-4 font-bold tracking-wide">RETURN TO LIST</Button>
+        <Button variant="outline" className="mt-4 font-bold tracking-wide">{t("workOrders:detail.returnToList")}</Button>
       </Link>
     </div>
   );
@@ -178,8 +161,8 @@ export default function WorkOrderDetail() {
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div>
           <Link href="/admin/work-orders">
-            <Button variant="ghost" size="sm" className="-ml-3 mb-2 text-muted-foreground font-semibold text-xs tracking-wider">
-              <ArrowLeft className="w-4 h-4 mr-1" /> BACK TO ORDERS
+            <Button variant="ghost" size="sm" className="-ms-3 mb-2 text-muted-foreground font-semibold text-xs tracking-wider">
+              <ArrowLeft className="w-4 h-4 me-1 rtl-mirror" /> {t("workOrders:detail.back")}
             </Button>
           </Link>
           <div className="flex items-center gap-3">
@@ -190,18 +173,18 @@ export default function WorkOrderDetail() {
           </div>
           <div className="flex gap-2 mt-3 flex-wrap items-center">
             <Badge className={`text-xs px-2.5 py-0.5 uppercase tracking-wider font-bold border ${STATUS_COLORS[wo.status]}`} variant="outline">
-              {STATUS_LABELS[wo.status] ?? wo.status.replace(/_/g, ' ')}
+              {t(`common:status.${wo.status}`)}
             </Badge>
             <Badge className={`text-xs px-2.5 py-0.5 uppercase tracking-wider font-bold border-transparent ${PRIORITY_COLORS[wo.priority as string]}`} variant="outline">
-              {wo.priority} PRIORITY
+              {t("workOrders:detail.priorityBadge", { priority: t(`common:priority.${wo.priority}`) })}
             </Badge>
             {wo.paymentStatus && (
               <Badge variant="outline" className={`text-[10px] px-2 uppercase tracking-wider font-bold border ${wo.paymentStatus === "paid" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-zinc-100 text-zinc-600 border-zinc-200"}`}>
-                PAYMENT: {wo.paymentStatus}
+                {t("workOrders:detail.paymentBadge", { status: t(`workOrders:paymentStatus.${wo.paymentStatus}`, { defaultValue: wo.paymentStatus }) })}
               </Badge>
             )}
-            <span className="text-xs text-muted-foreground font-mono ml-2 border-l border-border pl-2">
-               {new Date(wo.createdAt as string).toLocaleString("en-GB")}
+            <span className="text-xs text-muted-foreground font-mono ms-2 border-s border-border ps-2">
+               {formatDateTime(wo.createdAt as string)}
             </span>
           </div>
         </div>
@@ -210,17 +193,17 @@ export default function WorkOrderDetail() {
         <div className="flex flex-wrap gap-2 shrink-0 bg-card p-2 rounded-lg border border-border/60 shadow-sm">
           {!isCancelled && !isDelivered && (
             <Button onClick={handleCancel} variant="ghost" className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 font-bold text-xs tracking-wider">
-              CANCEL
+              {t("workOrders:detail.cancel")}
             </Button>
           )}
           <Link href={`/admin/work-orders/${workOrderId}/invoice`}>
             <Button variant="outline" className="font-bold text-xs tracking-wider border-border/60">
-              <Printer className="w-3.5 h-3.5 mr-1.5" /> INVOICE
+              <Printer className="w-3.5 h-3.5 me-1.5" /> {t("workOrders:detail.invoice")}
             </Button>
           </Link>
           {nextStatus && !isCancelled && !isDelivered && wo.status !== "awaiting_approval" && (
             <Button onClick={handleStatusAdvance} disabled={updateStatus.isPending} className="font-bold text-xs tracking-wider shadow-sm">
-              {NEXT_STATUS_LABEL[wo.status]} <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+              {t(`workOrders:detail.nextStatus.${wo.status}`)} <ArrowRight className="w-3.5 h-3.5 ms-1.5 rtl-mirror" />
             </Button>
           )}
         </div>
@@ -250,7 +233,7 @@ export default function WorkOrderDetail() {
                      done ? "text-foreground" : 
                      "text-muted-foreground/50"
                   }`}>
-                    {STATUS_LABELS[s]}
+                    {t(`common:status.${s}`)}
                   </span>
                 </div>
                 {i < STATUS_FLOW.length - 1 && (
@@ -262,7 +245,7 @@ export default function WorkOrderDetail() {
         </div>
         {isCancelled && (
            <div className="mt-8 flex items-center justify-center gap-2 text-destructive bg-destructive/10 p-2 rounded-md font-bold uppercase tracking-wider text-sm">
-              <XCircle className="w-5 h-5" /> ORDER CANCELLED
+              <XCircle className="w-5 h-5" /> {t("workOrders:detail.orderCancelled")}
            </div>
         )}
       </div>
@@ -275,11 +258,11 @@ export default function WorkOrderDetail() {
             <Clock className="w-5 h-5 text-amber-900 dark:text-white shrink-0" />
             <div className="flex-1">
               <span className="font-extrabold text-amber-900 dark:text-white uppercase tracking-widest text-sm">
-                Waiting for Customer Approval
+                {t("workOrders:detail.approval.title")}
               </span>
             </div>
             <Badge className="bg-amber-900/20 text-amber-900 dark:bg-white/20 dark:text-white border-0 font-bold uppercase tracking-wide text-[10px]">
-              Action Required
+              {t("workOrders:detail.approval.actionRequired")}
             </Badge>
           </div>
 
@@ -288,9 +271,7 @@ export default function WorkOrderDetail() {
             <div className="flex gap-3 items-start">
               <FileText className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
               <p className="text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
-                The mechanic has finished inspecting the vehicle and found what needs to be repaired.
-                Before any repair work can begin, <strong>the customer must agree to the estimated cost</strong>.
-                Record their decision below — approve to start the repair, or reject to cancel the order.
+                {t("workOrders:detail.approval.explanation")}
               </p>
             </div>
 
@@ -301,30 +282,30 @@ export default function WorkOrderDetail() {
                   <DollarSign className="w-5 h-5 text-amber-600" />
                 </div>
                 <div>
-                  <p className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground">Estimated Total</p>
+                  <p className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground">{t("workOrders:detail.approval.estimatedTotal")}</p>
                   <p className="font-mono font-extrabold text-2xl text-amber-700 dark:text-amber-400">
-                    {wo.estimatedCost ? `SAR ${Number(wo.estimatedCost).toLocaleString()}` : <span className="text-muted-foreground text-lg">Not set</span>}
+                    {wo.estimatedCost ? `${t("common:currency")} ${Number(wo.estimatedCost).toLocaleString()}` : <span className="text-muted-foreground text-lg">{t("workOrders:detail.approval.notSet")}</span>}
                   </p>
                   {wo.laborCost && (
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Labor: SAR {Number(wo.laborCost).toLocaleString()} · Parts: SAR {Number(wo.partsCost ?? 0).toLocaleString()}
+                      {t("workOrders:detail.approval.breakdown", { currency: t("common:currency"), labor: Number(wo.laborCost).toLocaleString(), parts: Number(wo.partsCost ?? 0).toLocaleString() })}
                     </p>
                   )}
                 </div>
               </div>
 
               <div className="bg-white dark:bg-zinc-900 rounded-lg border border-amber-200 dark:border-amber-800 p-4">
-                <p className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-2">Services to be performed</p>
+                <p className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-2">{t("workOrders:detail.approval.services")}</p>
                 {wo.serviceTypes && (wo.serviceTypes as string[]).length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
                     {(wo.serviceTypes as string[]).map(s => (
                       <Badge key={s} variant="outline" className="text-[10px] uppercase font-bold tracking-wide bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-900/30 dark:border-amber-700 dark:text-amber-300">
-                        {s.replace(/_/g, " ")}
+                        {t(`workOrders:serviceTypes.${s}`, { defaultValue: s.replace(/_/g, " ") })}
                       </Badge>
                     ))}
                   </div>
                 ) : (
-                  <span className="text-sm text-muted-foreground">No services listed</span>
+                  <span className="text-sm text-muted-foreground">{t("workOrders:detail.approval.noServices")}</span>
                 )}
                 {inspection?.diagnosisNotes && (
                   <p className="text-xs text-muted-foreground mt-2 italic border-t border-amber-100 dark:border-amber-800 pt-2">
@@ -342,8 +323,8 @@ export default function WorkOrderDetail() {
                   onClick={() => handleApproval(true)}
                   disabled={approveOrder.isPending}
                 >
-                  <ThumbsUp className="w-4 h-4 mr-2" />
-                  CUSTOMER APPROVED — START REPAIR
+                  <ThumbsUp className="w-4 h-4 me-2" />
+                  {t("workOrders:detail.approval.approveButton")}
                 </Button>
                 <Button
                   variant="outline"
@@ -351,17 +332,17 @@ export default function WorkOrderDetail() {
                   onClick={() => setShowRejectForm(true)}
                   disabled={approveOrder.isPending}
                 >
-                  <ThumbsDown className="w-4 h-4 mr-2" />
-                  CUSTOMER REJECTED
+                  <ThumbsDown className="w-4 h-4 me-2" />
+                  {t("workOrders:detail.approval.rejectButton")}
                 </Button>
               </div>
             ) : (
               <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 space-y-3">
                 <p className="text-sm font-bold text-red-700 dark:text-red-400">
-                  Why did the customer reject? (optional — for your records)
+                  {t("workOrders:detail.approval.rejectPrompt")}
                 </p>
                 <Textarea
-                  placeholder="e.g. Cost too high, will return later..."
+                  placeholder={t("workOrders:detail.approval.rejectPlaceholder")}
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
                   className="bg-white dark:bg-zinc-900 border-red-200 dark:border-red-700 text-sm resize-none"
@@ -373,15 +354,15 @@ export default function WorkOrderDetail() {
                     onClick={() => handleApproval(false)}
                     disabled={approveOrder.isPending}
                   >
-                    <XCircle className="w-3.5 h-3.5 mr-1.5" />
-                    CONFIRM REJECTION
+                    <XCircle className="w-3.5 h-3.5 me-1.5" />
+                    {t("workOrders:detail.approval.confirmRejection")}
                   </Button>
                   <Button
                     variant="ghost"
                     className="text-muted-foreground text-xs font-semibold"
                     onClick={() => { setShowRejectForm(false); setRejectionReason(""); }}
                   >
-                    Back
+                    {t("workOrders:detail.approval.back")}
                   </Button>
                 </div>
               </div>
@@ -399,12 +380,12 @@ export default function WorkOrderDetail() {
                <Card className="shadow-sm border-border/60">
                  <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
                    <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
-                     <User className="w-4 h-4 text-primary" /> Operator Info
+                     <User className="w-4 h-4 text-primary" /> {t("workOrders:detail.operator.title")}
                    </CardTitle>
                  </CardHeader>
                  <CardContent className="pt-4 space-y-3">
                    <div className="flex flex-col">
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Client Name</span>
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("workOrders:detail.operator.clientName")}</span>
                       <Link href={`/admin/customers/${(wo as any).customer?.id}`}>
                          <span className="font-bold text-base hover:text-primary transition-colors cursor-pointer">
                             {(wo as any).customer?.fullName ?? "—"}
@@ -412,12 +393,12 @@ export default function WorkOrderDetail() {
                       </Link>
                    </div>
                    <div className="flex flex-col">
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Contact</span>
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("workOrders:detail.operator.contact")}</span>
                       <span className="font-mono text-sm">{(wo as any).customer?.phone ?? "—"}</span>
                    </div>
                    
                    <div className="border-t border-border/50 pt-3 mt-3">
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1 block">Assigned Techs</span>
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1 block">{t("workOrders:detail.operator.assignedTechs")}</span>
                       {(wo.mechanics && wo.mechanics.length > 0) ? (
                          <div className="flex flex-wrap gap-1">
                             {wo.mechanics.map(m => (
@@ -436,13 +417,13 @@ export default function WorkOrderDetail() {
                <Card className="shadow-sm border-border/60">
                  <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
                    <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
-                     <Car className="w-4 h-4 text-primary" /> Vehicle Profile
+                     <Car className="w-4 h-4 text-primary" /> {t("workOrders:detail.vehicle.title")}
                    </CardTitle>
                  </CardHeader>
                  <CardContent className="pt-4 space-y-3">
                    <div className="flex justify-between items-end">
                       <div className="flex flex-col">
-                         <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Model</span>
+                         <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("workOrders:detail.vehicle.model")}</span>
                          <span className="font-bold text-base capitalize">
                             {(wo as any).vehicle?.type ?? "—"} {(wo as any).vehicle?.subModel}
                          </span>
@@ -451,7 +432,7 @@ export default function WorkOrderDetail() {
                    </div>
                    
                    <div className="flex flex-col pt-1">
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">Registration</span>
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">{t("workOrders:detail.vehicle.registration")}</span>
                       <div className="inline-flex bg-background border border-border px-3 py-1 rounded shadow-sm w-fit items-center justify-center">
                          <span className="font-mono font-bold text-base tracking-widest">{(wo as any).vehicle?.plate ?? "—"}</span>
                       </div>
@@ -459,11 +440,11 @@ export default function WorkOrderDetail() {
                    
                    <div className="grid grid-cols-2 gap-4 border-t border-border/50 pt-3 mt-3">
                       <div className="flex flex-col">
-                         <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Mileage</span>
-                         <span className="font-mono text-xs font-medium">{(wo as any).vehicle?.currentMileage?.toLocaleString() ?? "—"} KM</span>
+                         <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("workOrders:detail.vehicle.mileage")}</span>
+                         <span className="font-mono text-xs font-medium">{(wo as any).vehicle?.currentMileage?.toLocaleString() ?? "—"} {t("common:units.km")}</span>
                       </div>
                       <div className="flex flex-col">
-                         <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">VIN</span>
+                         <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("workOrders:detail.vehicle.vin")}</span>
                          <span className="font-mono text-[10px] font-medium text-muted-foreground">{(wo as any).vehicle?.vin || "—"}</span>
                       </div>
                    </div>
@@ -475,7 +456,7 @@ export default function WorkOrderDetail() {
             <Card className="shadow-sm border-border/60">
               <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
                 <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
-                  <ClipboardCheck className="w-4 h-4 text-primary" /> Case Details & Diagnostics
+                  <ClipboardCheck className="w-4 h-4 text-primary" /> {t("workOrders:detail.diagnostics.title")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-4 space-y-6">
@@ -483,11 +464,11 @@ export default function WorkOrderDetail() {
                 {/* Service tags */}
                 {wo.serviceTypes && (wo.serviceTypes as string[]).length > 0 && (
                    <div className="flex flex-col">
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">Requested Services</span>
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">{t("workOrders:detail.diagnostics.requestedServices")}</span>
                       <div className="flex flex-wrap gap-1.5">
                          {(wo.serviceTypes as string[]).map(s => (
                            <Badge key={s} variant="outline" className="uppercase font-bold tracking-wider text-[10px] bg-background">
-                             {s.replace(/_/g, " ")}
+                             {t(`workOrders:serviceTypes.${s}`, { defaultValue: s.replace(/_/g, " ") })}
                            </Badge>
                          ))}
                       </div>
@@ -496,15 +477,15 @@ export default function WorkOrderDetail() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                    <div className="flex flex-col">
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">Client Complaint</span>
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">{t("workOrders:detail.diagnostics.clientComplaint")}</span>
                       <div className="bg-muted/30 p-3 rounded-md border border-border/50 text-sm leading-relaxed min-h-[80px]">
-                         {wo.customerComplaint || <span className="text-muted-foreground italic">None recorded</span>}
+                         {wo.customerComplaint || <span className="text-muted-foreground italic">{t("workOrders:detail.diagnostics.noneRecorded")}</span>}
                       </div>
                    </div>
                    <div className="flex flex-col">
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">Reception Notes</span>
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">{t("workOrders:detail.diagnostics.receptionNotes")}</span>
                       <div className="bg-muted/30 p-3 rounded-md border border-border/50 text-sm leading-relaxed min-h-[80px]">
-                         {wo.receptionNotes || <span className="text-muted-foreground italic">None recorded</span>}
+                         {wo.receptionNotes || <span className="text-muted-foreground italic">{t("workOrders:detail.diagnostics.noneRecorded")}</span>}
                       </div>
                    </div>
                 </div>
@@ -512,18 +493,18 @@ export default function WorkOrderDetail() {
                 {/* Mechanic Inspection Data */}
                 {inspection && (
                    <div className="border-t border-border/50 pt-5 mt-2 space-y-4">
-                      <span className="text-xs uppercase tracking-wider font-bold text-foreground">Technician Report</span>
+                      <span className="text-xs uppercase tracking-wider font-bold text-foreground">{t("workOrders:detail.diagnostics.technicianReport")}</span>
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                          {inspection.diagnosisNotes && (
                            <div>
-                             <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">Diagnosis</p>
+                             <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">{t("workOrders:detail.diagnostics.diagnosis")}</p>
                              <p className="text-sm bg-background p-2 rounded border border-border/30">{inspection.diagnosisNotes}</p>
                            </div>
                          )}
                          {inspection.repairNotes && (
                            <div>
-                             <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">Repair Execution</p>
+                             <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">{t("workOrders:detail.diagnostics.repairExecution")}</p>
                              <p className="text-sm bg-background p-2 rounded border border-border/30">{inspection.repairNotes}</p>
                            </div>
                          )}
@@ -531,7 +512,7 @@ export default function WorkOrderDetail() {
                       
                       {inspection.checklist && Object.keys(inspection.checklist).length > 0 && (
                         <div>
-                          <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">Checklist Status</p>
+                          <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">{t("workOrders:detail.diagnostics.checklistStatus")}</p>
                           <div className="flex flex-wrap gap-1.5">
                             {Object.entries(inspection.checklist as Record<string, string>).map(([item, status]) => (
                               <div
@@ -542,7 +523,7 @@ export default function WorkOrderDetail() {
                                   "bg-red-50 text-red-700 border-red-200"
                                 }`}
                               >
-                                {item.replace(/_/g, " ")}
+                                {t(`mechanic:checklist.${item}`, { defaultValue: item.replace(/_/g, " ") })}
                               </div>
                             ))}
                           </div>
@@ -557,39 +538,39 @@ export default function WorkOrderDetail() {
             <Card className="shadow-sm border-border/60">
               <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
                 <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-2">
-                  <Package className="w-4 h-4 text-primary" /> Parts Allocation
+                  <Package className="w-4 h-4 text-primary" /> {t("workOrders:detail.parts.title")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                  {parts && (parts as any[]).length > 0 ? (
-                    <table className="w-full text-sm text-left">
+                    <table className="w-full text-sm text-start">
                        <thead className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground bg-background border-b border-border/50">
                           <tr>
-                             <th className="px-4 py-2 w-16 text-center">QTY</th>
-                             <th className="px-4 py-2 border-l border-border/30">Component</th>
-                             <th className="px-4 py-2 text-right">Unit Price</th>
-                             <th className="px-4 py-2 text-right">Line Total</th>
+                             <th className="px-4 py-2 w-16 text-center">{t("workOrders:detail.parts.qty")}</th>
+                             <th className="px-4 py-2 border-s border-border/30">{t("workOrders:detail.parts.component")}</th>
+                             <th className="px-4 py-2 text-end">{t("workOrders:detail.parts.unitPrice")}</th>
+                             <th className="px-4 py-2 text-end">{t("workOrders:detail.parts.lineTotal")}</th>
                           </tr>
                        </thead>
                        <tbody className="divide-y divide-border/30 font-mono">
                           {(parts as any[]).map((p: any) => (
                              <tr key={p.id} className="hover:bg-muted/20">
                                 <td className="px-4 py-2 text-center font-bold">{p.quantity}</td>
-                                <td className="px-4 py-2 border-l border-border/30">
+                                <td className="px-4 py-2 border-s border-border/30">
                                    <div className="flex flex-col font-sans">
                                       <span className="font-semibold text-xs">{p.part?.name ?? "—"}</span>
                                       <span className="text-[10px] text-muted-foreground font-mono">{p.part?.partNumber}</span>
                                    </div>
                                 </td>
-                                <td className="px-4 py-2 text-right text-xs">SAR {Number(p.unitPrice).toFixed(2)}</td>
-                                <td className="px-4 py-2 text-right font-bold text-xs">SAR {(p.quantity * Number(p.unitPrice)).toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+                                <td className="px-4 py-2 text-end text-xs">{t("common:currency")} {Number(p.unitPrice).toFixed(2)}</td>
+                                <td className="px-4 py-2 text-end font-bold text-xs">{t("common:currency")} {(p.quantity * Number(p.unitPrice)).toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
                              </tr>
                           ))}
                        </tbody>
                     </table>
                  ) : (
                     <div className="p-6 text-center">
-                       <span className="text-sm font-medium text-muted-foreground">No parts allocated yet.</span>
+                       <span className="text-sm font-medium text-muted-foreground">{t("workOrders:detail.parts.empty")}</span>
                     </div>
                  )}
               </CardContent>
@@ -602,31 +583,31 @@ export default function WorkOrderDetail() {
             <Card className="shadow-sm border-border/60 sticky top-20">
               <CardHeader className="bg-primary/5 pb-3 border-b border-primary/10">
                 <CardTitle className="text-xs uppercase tracking-wider text-primary font-bold flex items-center gap-2">
-                  Financial Summary
+                  {t("workOrders:detail.financial.title")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-4">
                 <div className="space-y-3 font-mono text-sm">
                   <div className="flex justify-between items-center py-1">
-                    <span className="text-muted-foreground font-sans text-xs uppercase font-semibold tracking-wider">Labor Cost</span>
-                    <span className="font-medium">{wo.laborCost ? `SAR ${Number(wo.laborCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}</span>
+                    <span className="text-muted-foreground font-sans text-xs uppercase font-semibold tracking-wider">{t("workOrders:detail.financial.laborCost")}</span>
+                    <span className="font-medium">{wo.laborCost ? `${t("common:currency")} ${Number(wo.laborCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}</span>
                   </div>
                   <div className="flex justify-between items-center py-1">
-                    <span className="text-muted-foreground font-sans text-xs uppercase font-semibold tracking-wider">Parts Cost</span>
-                    <span className="font-medium">{wo.partsCost ? `SAR ${Number(wo.partsCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}</span>
+                    <span className="text-muted-foreground font-sans text-xs uppercase font-semibold tracking-wider">{t("workOrders:detail.financial.partsCost")}</span>
+                    <span className="font-medium">{wo.partsCost ? `${t("common:currency")} ${Number(wo.partsCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}</span>
                   </div>
                   
                   <div className="h-px bg-border/60 my-2"></div>
                   
                   <div className="flex justify-between items-center py-1">
-                    <span className="text-muted-foreground font-sans text-xs uppercase font-semibold tracking-wider">Estimate</span>
-                    <span className="font-bold">{wo.estimatedCost ? `SAR ${Number(wo.estimatedCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}</span>
+                    <span className="text-muted-foreground font-sans text-xs uppercase font-semibold tracking-wider">{t("workOrders:detail.financial.estimate")}</span>
+                    <span className="font-bold">{wo.estimatedCost ? `${t("common:currency")} ${Number(wo.estimatedCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}</span>
                   </div>
                   
                   <div className="flex justify-between items-center bg-muted/50 p-2 rounded border border-border/50 mt-2">
-                    <span className="font-sans text-xs uppercase font-extrabold tracking-wider">Final Total</span>
+                    <span className="font-sans text-xs uppercase font-extrabold tracking-wider">{t("workOrders:detail.financial.finalTotal")}</span>
                     <span className="font-extrabold text-lg text-primary">
-                       {wo.actualCost ? `SAR ${Number(wo.actualCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}
+                       {wo.actualCost ? `${t("common:currency")} ${Number(wo.actualCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}
                     </span>
                   </div>
                 </div>

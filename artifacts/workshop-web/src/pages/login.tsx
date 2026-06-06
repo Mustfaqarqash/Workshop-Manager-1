@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Wrench, Gauge, LockKeyhole } from "lucide-react";
 import { LoginInputRole } from "@workspace/api-client-react/api.schemas";
+import { useTranslation } from "react-i18next";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
 export default function Login() {
   const [identifier, setIdentifier] = useState("");
@@ -16,15 +18,16 @@ export default function Login() {
   const { login } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  
+  const { t } = useTranslation(["auth", "common"]);
+
   const loginMutation = useLogin();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!identifier || !password) {
       toast({
-        title: "Validation Error",
-        description: "Please enter both identifier and password.",
+        title: t("common:toast.validationError"),
+        description: t("auth:validationDescription"),
         variant: "destructive"
       });
       return;
@@ -47,8 +50,8 @@ export default function Login() {
       },
       onError: (error: any) => {
         toast({
-          title: "Access Denied",
-          description: error.message || "Invalid credentials for the selected role.",
+          title: t("common:toast.accessDenied"),
+          description: error.message || t("auth:invalidCredentials"),
           variant: "destructive"
         });
       }
@@ -77,7 +80,10 @@ export default function Login() {
           </h1>
           <div className="flex items-center gap-2 mt-2 px-3 py-1 bg-muted rounded-full border border-border/50 shadow-sm">
             <LockKeyhole className="w-3.5 h-3.5 text-muted-foreground" />
-            <p className="text-[11px] font-mono text-muted-foreground uppercase tracking-widest font-semibold">Authorized Access Only</p>
+            <p className="text-[11px] font-mono text-muted-foreground uppercase tracking-widest font-semibold">{t("common:authorizedAccess")}</p>
+          </div>
+          <div className="mt-4 w-32">
+            <LanguageSwitcher />
           </div>
         </div>
 
@@ -87,21 +93,21 @@ export default function Login() {
           <form onSubmit={handleSubmit} className="space-y-5 relative z-10">
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="identifier" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Operator ID</Label>
+                <Label htmlFor="identifier" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("auth:operatorId")}</Label>
                 <div className="relative">
                   <Input 
                     id="identifier" 
-                    placeholder="Username or Phone" 
+                    placeholder={t("auth:identifierPlaceholder")} 
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    className="w-full pl-10 h-11 bg-background border-border/60 focus-visible:ring-1 shadow-sm font-mono text-sm transition-all"
+                    className="w-full ps-10 h-11 bg-background border-border/60 focus-visible:ring-1 shadow-sm font-mono text-sm transition-all"
                   />
-                  <UserIcon className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                  <UserIcon className="w-4 h-4 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2" />
                 </div>
               </div>
               
               <div className="space-y-1.5">
-                <Label htmlFor="password" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Passcode</Label>
+                <Label htmlFor="password" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("auth:passcode")}</Label>
                 <div className="relative">
                   <Input 
                     id="password" 
@@ -109,15 +115,15 @@ export default function Login() {
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-10 h-11 bg-background border-border/60 focus-visible:ring-1 shadow-sm font-mono text-sm transition-all tracking-widest"
+                    className="w-full ps-10 h-11 bg-background border-border/60 focus-visible:ring-1 shadow-sm font-mono text-sm transition-all tracking-widest"
                   />
-                  <KeyRoundIcon className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                  <KeyRoundIcon className="w-4 h-4 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2" />
                 </div>
               </div>
             </div>
 
             <div className="space-y-2 pt-2">
-              <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Clearance Level</Label>
+              <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("auth:clearanceLevel")}</Label>
               <div className="grid grid-cols-2 gap-2 bg-muted/50 p-1 rounded-lg border border-border/50">
                 <button 
                   type="button" 
@@ -125,7 +131,7 @@ export default function Login() {
                   className={`flex flex-col items-center justify-center py-2.5 px-3 rounded-md transition-all text-xs font-medium ${role === "admin" ? "bg-background shadow-sm border border-border text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-background/50"}`}
                 >
                   <Gauge className="w-4 h-4 mb-1" />
-                  Admin
+                  {t("auth:admin")}
                 </button>
                 <button 
                   type="button" 
@@ -133,7 +139,7 @@ export default function Login() {
                   className={`flex flex-col items-center justify-center py-2.5 px-3 rounded-md transition-all text-xs font-medium ${role === "mechanic" ? "bg-background shadow-sm border border-border text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-background/50"}`}
                 >
                   <Wrench className="w-4 h-4 mb-1" />
-                  Mechanic
+                  {t("auth:mechanic")}
                 </button>
               </div>
             </div>
@@ -146,15 +152,15 @@ export default function Login() {
               {loginMutation.isPending ? (
                 <span className="flex items-center gap-2">
                   <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin"></div>
-                  AUTHENTICATING...
+                  {t("auth:authenticating")}
                 </span>
-              ) : "ENGAGE SYSTEM"}
+              ) : t("auth:engageSystem")}
             </Button>
           </form>
         </div>
         
         <div className="mt-8 text-center">
-           <p className="text-[10px] font-mono text-muted-foreground/60 uppercase tracking-widest">System Build 2.4.1 · Merc-Benz Standard</p>
+           <p className="text-[10px] font-mono text-muted-foreground/60 uppercase tracking-widest">{t("auth:systemBuild")}</p>
         </div>
       </div>
     </div>

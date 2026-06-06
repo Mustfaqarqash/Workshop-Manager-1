@@ -1,6 +1,8 @@
 import { useListWorkOrders, useCustomerApproveWorkOrder, getListWorkOrdersQueryKey } from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { formatDate } from "@/lib/format";
 import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -27,14 +29,15 @@ const PRIORITY_COLORS: Record<string, string> = {
 };
 
 const STATUS_TABS = [
-  { label: "All", value: "" },
-  { label: "Needs Approval", value: "awaiting_approval" },
-  { label: "In Repair", value: "in_repair" },
-  { label: "Ready", value: "ready_for_delivery" },
-  { label: "Delivered", value: "delivered" },
+  { labelKey: "tabs.all", value: "" },
+  { labelKey: "tabs.needsApproval", value: "awaiting_approval" },
+  { labelKey: "tabs.inRepair", value: "in_repair" },
+  { labelKey: "tabs.ready", value: "ready_for_delivery" },
+  { labelKey: "tabs.delivered", value: "delivered" },
 ];
 
 export default function WorkOrders() {
+  const { t } = useTranslation(["workOrders", "common"]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [, setLocation] = useLocation();
@@ -58,11 +61,11 @@ export default function WorkOrders() {
     e.stopPropagation();
     approveOrder.mutate({ id: woId, data: { approved: true, rejectionReason: "" } as any }, {
       onSuccess: () => {
-        toast({ title: "Approved — repair can begin" });
+        toast({ title: t("workOrders:toast.approved") });
         queryClient.invalidateQueries({ queryKey: getListWorkOrdersQueryKey(params) });
         queryClient.invalidateQueries({ queryKey: getListWorkOrdersQueryKey({ status: "awaiting_approval" as any, limit: 100 }) });
       },
-      onError: () => toast({ title: "Approval failed", variant: "destructive" }),
+      onError: () => toast({ title: t("workOrders:toast.approvalFailed"), variant: "destructive" }),
     });
   };
 
@@ -70,12 +73,12 @@ export default function WorkOrders() {
     <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-6 h-[calc(100vh-3.5rem)] flex flex-col">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 shrink-0">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Work Orders</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Master queue for all vehicle services.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">{t("workOrders:title")}</h1>
+          <p className="text-muted-foreground mt-1 text-sm">{t("workOrders:subtitle")}</p>
         </div>
         <Button onClick={() => setLocation("/admin/intake")} className="font-bold tracking-wide shadow-sm">
-          <Plus className="w-4 h-4 mr-2" />
-          NEW INTAKE
+          <Plus className="w-4 h-4 me-2" />
+          {t("workOrders:newIntake")}
         </Button>
       </div>
 
@@ -91,15 +94,15 @@ export default function WorkOrders() {
             </div>
             <div>
               <p className="font-bold text-amber-800 dark:text-amber-400 text-sm">
-                {pendingCount} order{pendingCount > 1 ? "s" : ""} waiting for customer approval
+                {t("workOrders:banner.waiting", { count: pendingCount })}
               </p>
               <p className="text-xs text-amber-700/70 dark:text-amber-500/70">
-                Mechanic inspection is done — customer must approve the estimated cost before repairs can begin.
+                {t("workOrders:banner.description")}
               </p>
             </div>
           </div>
           <Button size="sm" className="bg-amber-500 hover:bg-amber-600 text-white font-bold tracking-wide shrink-0 text-xs">
-            VIEW PENDING
+            {t("workOrders:banner.viewPending")}
           </Button>
         </div>
       )}
@@ -116,9 +119,9 @@ export default function WorkOrders() {
                 : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"
             }`}
           >
-            {tab.label}
+            {t(`workOrders:${tab.labelKey}`)}
             {tab.value === "awaiting_approval" && pendingCount > 0 && (
-              <span className={`ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+              <span className={`ms-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
                 statusFilter === "awaiting_approval" ? "bg-white/20 text-white" : "bg-amber-500 text-white"
               }`}>
                 {pendingCount}
@@ -131,17 +134,17 @@ export default function WorkOrders() {
       {/* Integrated Toolbar */}
       <div className="bg-card border border-border rounded-t-lg p-3 flex gap-3 items-center shrink-0 shadow-sm z-10 relative">
         <div className="relative w-full max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Search by order ID, plate, or customer..."
+            placeholder={t("workOrders:searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 bg-background h-9 text-sm focus-visible:ring-1 border-border/60 font-mono"
+            className="ps-9 bg-background h-9 text-sm focus-visible:ring-1 border-border/60 font-mono"
           />
         </div>
         {(search || statusFilter) && (
           <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => { setSearch(""); setStatusFilter(""); }}>
-            Clear filters
+            {t("workOrders:clearFilters")}
           </Button>
         )}
       </div>
@@ -156,15 +159,15 @@ export default function WorkOrders() {
           </div>
         ) : (
           <div className="flex-1 overflow-auto">
-            <table className="w-full text-sm text-left">
+            <table className="w-full text-sm text-start">
               <thead className="text-xs text-muted-foreground uppercase tracking-wider font-semibold bg-muted/50 sticky top-0 z-10 backdrop-blur-sm border-b border-border">
                 <tr>
-                  <th className="px-4 py-3 font-medium w-32">Order ID</th>
-                  <th className="px-4 py-3 font-medium">Customer</th>
-                  <th className="px-4 py-3 font-medium">Vehicle</th>
-                  <th className="px-4 py-3 font-medium">Priority</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium text-right">Date</th>
+                  <th className="px-4 py-3 font-medium w-32">{t("workOrders:table.orderId")}</th>
+                  <th className="px-4 py-3 font-medium">{t("workOrders:table.customer")}</th>
+                  <th className="px-4 py-3 font-medium">{t("workOrders:table.vehicle")}</th>
+                  <th className="px-4 py-3 font-medium">{t("workOrders:table.priority")}</th>
+                  <th className="px-4 py-3 font-medium">{t("workOrders:table.status")}</th>
+                  <th className="px-4 py-3 font-medium text-end">{t("workOrders:table.date")}</th>
                   <th className="px-4 py-3 w-36"></th>
                 </tr>
               </thead>
@@ -186,7 +189,7 @@ export default function WorkOrders() {
                         <div className="flex flex-col">
                           <span>{wo.customer?.fullName || "—"}</span>
                           {needsApproval && (
-                            <span className="text-[10px] text-amber-600 font-bold uppercase tracking-wide">awaiting response</span>
+                            <span className="text-[10px] text-amber-600 font-bold uppercase tracking-wide">{t("workOrders:table.awaitingResponse")}</span>
                           )}
                         </div>
                       </td>
@@ -202,7 +205,7 @@ export default function WorkOrders() {
                       </td>
                       <td className="px-4 py-3">
                         <span className={`text-[11px] uppercase tracking-wider ${PRIORITY_COLORS[wo.priority as string] || "text-muted-foreground"}`}>
-                          {wo.priority}
+                          {t(`common:priority.${wo.priority}`)}
                         </span>
                       </td>
                       <td className="px-4 py-3">
@@ -210,13 +213,13 @@ export default function WorkOrders() {
                           variant="outline"
                           className={`text-[10px] px-2 py-0.5 uppercase tracking-wider font-semibold border ${STATUS_COLORS[wo.status] ?? "bg-zinc-100"}`}
                         >
-                          {wo.status.replace(/_/g, " ")}
+                          {t(`common:status.${wo.status}`)}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 text-right text-muted-foreground text-xs font-mono">
-                        {new Date(wo.createdAt).toLocaleDateString("en-GB")}
+                      <td className="px-4 py-3 text-end text-muted-foreground text-xs font-mono">
+                        {formatDate(wo.createdAt)}
                       </td>
-                      <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-4 py-3 text-end" onClick={(e) => e.stopPropagation()}>
                         {needsApproval ? (
                           <div className="flex gap-1 justify-end">
                             <Button
@@ -225,7 +228,7 @@ export default function WorkOrders() {
                               onClick={(e) => handleQuickApprove(e, wo.id)}
                               disabled={approveOrder.isPending}
                             >
-                              <CheckCircle2 className="w-3 h-3 mr-1" /> APPROVE
+                              <CheckCircle2 className="w-3 h-3 me-1" /> {t("workOrders:list.approve")}
                             </Button>
                             <Button
                               size="sm"
@@ -237,7 +240,7 @@ export default function WorkOrders() {
                             </Button>
                           </div>
                         ) : (
-                          <ChevronRight className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary transition-colors inline-block" />
+                          <ChevronRight className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary transition-colors inline-block rtl-mirror" />
                         )}
                       </td>
                     </tr>
@@ -249,12 +252,12 @@ export default function WorkOrders() {
                       <div className="flex flex-col items-center justify-center p-12 text-center">
                         <ClipboardList className="w-12 h-12 text-muted-foreground/30 mb-3" />
                         <p className="text-base font-medium text-foreground">
-                          {statusFilter === "awaiting_approval" ? "No orders waiting for approval" : "No work orders found"}
+                          {statusFilter === "awaiting_approval" ? t("workOrders:empty.noApprovalTitle") : t("workOrders:empty.noOrdersTitle")}
                         </p>
                         <p className="text-sm text-muted-foreground mt-1">
                           {statusFilter === "awaiting_approval"
-                            ? "All inspections are either approved or not yet complete."
-                            : "Adjust your search or create a new order."}
+                            ? t("workOrders:empty.noApprovalDesc")
+                            : t("workOrders:empty.noOrdersDesc")}
                         </p>
                       </div>
                     </td>

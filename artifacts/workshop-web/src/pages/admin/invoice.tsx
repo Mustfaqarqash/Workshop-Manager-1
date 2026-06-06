@@ -1,4 +1,6 @@
 import { useParams, Link } from "wouter";
+import { useTranslation } from "react-i18next";
+import { formatDate } from "@/lib/format";
 import {
   useGetWorkOrder,
   useListWorkOrderParts,
@@ -18,18 +20,8 @@ function fmt(val: number | string | null | undefined): string {
   return Number(val).toLocaleString("en-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  new: "New",
-  under_inspection: "Under Inspection",
-  awaiting_approval: "Awaiting Approval",
-  in_repair: "In Repair",
-  ready_for_testing: "Ready for Testing",
-  ready_for_delivery: "Ready for Delivery",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
-
 export default function Invoice() {
+  const { t } = useTranslation(["invoice", "common"]);
   const { id } = useParams();
   const workOrderId = parseInt(id || "0", 10);
 
@@ -58,9 +50,9 @@ export default function Invoice() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4">
         <Wrench className="w-10 h-10 text-zinc-300" />
-        <p className="font-medium text-zinc-500">Work order not found</p>
+        <p className="font-medium text-zinc-500">{t("invoice:notFound")}</p>
         <Link href="/admin/work-orders">
-          <Button variant="outline" size="sm">Back to Orders</Button>
+          <Button variant="outline" size="sm">{t("invoice:backToOrders")}</Button>
         </Link>
       </div>
     );
@@ -102,7 +94,7 @@ export default function Invoice() {
         <div className="no-print max-w-[900px] mx-auto mb-4 flex items-center justify-between gap-3">
           <Link href={`/admin/work-orders/${wo.id}`}>
             <Button variant="outline" size="sm" className="font-bold text-xs tracking-wide">
-              <ArrowLeft className="w-3.5 h-3.5 mr-1.5" /> BACK TO ORDER
+              <ArrowLeft className="w-3.5 h-3.5 me-1.5 rtl-mirror" /> {t("invoice:toolbar.backToOrder")}
             </Button>
           </Link>
           <Button
@@ -110,7 +102,7 @@ export default function Invoice() {
             className="font-bold text-xs tracking-wide shadow-sm"
             onClick={() => window.print()}
           >
-            <Printer className="w-3.5 h-3.5 mr-1.5" /> PRINT / SAVE PDF
+            <Printer className="w-3.5 h-3.5 me-1.5" /> {t("invoice:toolbar.print")}
           </Button>
         </div>
 
@@ -127,28 +119,28 @@ export default function Invoice() {
                 <div>
                   <h1 className="text-xl font-extrabold tracking-tight leading-none">WorkshopOS</h1>
                   <p className="text-orange-400 text-[11px] font-bold tracking-widest uppercase mt-0.5">
-                    Mercedes-Benz Diesel Specialist
+                    {t("invoice:header.specialist")}
                   </p>
                 </div>
               </div>
               <div className="mt-3 text-zinc-400 text-xs space-y-0.5 font-mono">
                 <p>Vito · Sprinter · Atego</p>
-                <p>VAT Registration: 300000000000003</p>
-                <p>Tel: +966 50 000 0000</p>
+                <p>{t("invoice:header.vatRegistration")}: 300000000000003</p>
+                <p>{t("invoice:header.tel")}: +966 50 000 0000</p>
               </div>
             </div>
-            <div className="text-right shrink-0">
-              <p className="text-3xl font-extrabold tracking-tight text-white">TAX INVOICE</p>
+            <div className="text-end shrink-0">
+              <p className="text-3xl font-extrabold tracking-tight text-white">{t("invoice:header.taxInvoice")}</p>
               <p className="text-orange-400 font-mono font-bold text-lg mt-1">{wo.orderNumber}</p>
               <div className="mt-3 text-xs text-zinc-400 font-mono space-y-0.5">
-                <p>Date: {invoiceDate.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</p>
+                <p>{t("invoice:header.date")}: {formatDate(invoiceDate, { day: "2-digit", month: "short", year: "numeric" })}</p>
                 {deliveryDate && (
-                  <p>Delivery: {deliveryDate.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</p>
+                  <p>{t("invoice:header.delivery")}: {formatDate(deliveryDate, { day: "2-digit", month: "short", year: "numeric" })}</p>
                 )}
                 <p className="mt-1">
-                  Status:{" "}
+                  {t("invoice:header.status")}:{" "}
                   <span className={`font-bold uppercase ${wo.status === "delivered" || wo.status === "ready_for_delivery" ? "text-emerald-400" : "text-amber-400"}`}>
-                    {STATUS_LABEL[wo.status] ?? wo.status}
+                    {t(`common:status.${wo.status}`)}
                   </span>
                 </p>
               </div>
@@ -159,7 +151,7 @@ export default function Invoice() {
           <div className="grid grid-cols-2 gap-0 border-b border-zinc-200">
             {/* Customer */}
             <div className="px-10 py-6 border-r border-zinc-200">
-              <p className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400 mb-3">Bill To</p>
+              <p className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400 mb-3">{t("invoice:customer.billTo")}</p>
               <p className="font-extrabold text-zinc-900 text-base leading-tight">{customer?.fullName ?? "—"}</p>
               {customer?.companyName && (
                 <p className="text-sm text-zinc-600 font-medium mt-0.5">{customer.companyName}</p>
@@ -168,17 +160,17 @@ export default function Invoice() {
                 <p>{customer?.phone ?? "—"}</p>
                 {customer?.address && <p>{customer.address}{customer.city ? `, ${customer.city}` : ""}</p>}
                 {customer?.taxNumber && (
-                  <p className="text-xs text-zinc-400 mt-1">Tax No: {customer.taxNumber}</p>
+                  <p className="text-xs text-zinc-400 mt-1">{t("invoice:customer.taxNo")}: {customer.taxNumber}</p>
                 )}
               </div>
               {customer?.customerId && (
-                <p className="text-[10px] text-zinc-400 font-mono mt-2">Customer ID: {customer.customerId}</p>
+                <p className="text-[10px] text-zinc-400 font-mono mt-2">{t("invoice:customer.customerId")}: {customer.customerId}</p>
               )}
             </div>
 
             {/* Vehicle */}
             <div className="px-10 py-6">
-              <p className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400 mb-3">Vehicle</p>
+              <p className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400 mb-3">{t("invoice:vehicle.title")}</p>
               <p className="font-extrabold text-zinc-900 text-base capitalize leading-tight">
                 Mercedes-Benz {vehicle?.type ?? ""} {vehicle?.subModel ?? ""}
               </p>
@@ -188,10 +180,10 @@ export default function Invoice() {
                   <span className="font-mono font-extrabold text-zinc-900 tracking-widest text-sm">{vehicle?.plate ?? "—"}</span>
                 </div>
                 <div className="text-xs text-zinc-500 font-mono space-y-0.5 mt-2">
-                  {vehicle?.vin && <p>VIN: {vehicle.vin}</p>}
-                  {vehicle?.engineNumber && <p>Engine: {vehicle.engineNumber}</p>}
-                  {vehicle?.currentMileage && <p>Mileage: {vehicle.currentMileage.toLocaleString()} KM</p>}
-                  <p>Gearbox: {vehicle?.gearboxType ?? "—"}</p>
+                  {vehicle?.vin && <p>{t("invoice:vehicle.vin")}: {vehicle.vin}</p>}
+                  {vehicle?.engineNumber && <p>{t("invoice:vehicle.engine")}: {vehicle.engineNumber}</p>}
+                  {vehicle?.currentMileage && <p>{t("invoice:vehicle.mileage")}: {vehicle.currentMileage.toLocaleString()} {t("invoice:vehicle.km")}</p>}
+                  <p>{t("invoice:vehicle.gearbox")}: {vehicle?.gearboxType ?? "—"}</p>
                 </div>
               </div>
             </div>
@@ -202,16 +194,16 @@ export default function Invoice() {
             <div className="px-10 py-5 border-b border-zinc-200 bg-zinc-50">
               {wo.customerComplaint && (
                 <div className="mb-3">
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400">Customer Complaint: </span>
+                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400">{t("invoice:details.customerComplaint")}: </span>
                   <span className="text-sm text-zinc-700">{wo.customerComplaint}</span>
                 </div>
               )}
               {wo.serviceTypes && (wo.serviceTypes as string[]).length > 0 && (
                 <div className="flex items-center flex-wrap gap-2">
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400 shrink-0">Services:</span>
+                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400 shrink-0">{t("invoice:details.services")}:</span>
                   {(wo.serviceTypes as string[]).map((s) => (
                     <span key={s} className="bg-orange-100 text-orange-800 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded border border-orange-200">
-                      {s.replace(/_/g, " ")}
+                      {t(`invoice:serviceTypes.${s}`, s.replace(/_/g, " "))}
                     </span>
                   ))}
                 </div>
@@ -224,13 +216,13 @@ export default function Invoice() {
             <div className="px-10 py-5 border-b border-zinc-200 grid grid-cols-2 gap-6">
               {inspection.diagnosisNotes && (
                 <div>
-                  <p className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400 mb-1.5">Technician Diagnosis</p>
+                  <p className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400 mb-1.5">{t("invoice:details.technicianDiagnosis")}</p>
                   <p className="text-sm text-zinc-700 leading-relaxed">{inspection.diagnosisNotes}</p>
                 </div>
               )}
               {inspection.repairNotes && (
                 <div>
-                  <p className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400 mb-1.5">Work Performed</p>
+                  <p className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400 mb-1.5">{t("invoice:details.workPerformed")}</p>
                   <p className="text-sm text-zinc-700 leading-relaxed">{inspection.repairNotes}</p>
                 </div>
               )}
@@ -239,15 +231,15 @@ export default function Invoice() {
 
           {/* Line Items Table */}
           <div className="px-10 py-6 border-b border-zinc-200">
-            <p className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400 mb-3">Invoice Line Items</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400 mb-3">{t("invoice:lineItems.title")}</p>
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-zinc-900 text-white">
-                  <th className="text-left px-4 py-2.5 text-[10px] uppercase tracking-wider font-bold rounded-tl">Description</th>
-                  <th className="text-left px-4 py-2.5 text-[10px] uppercase tracking-wider font-bold hidden sm:table-cell">Part No.</th>
-                  <th className="text-center px-4 py-2.5 text-[10px] uppercase tracking-wider font-bold w-16">Qty</th>
-                  <th className="text-right px-4 py-2.5 text-[10px] uppercase tracking-wider font-bold">Unit (SAR)</th>
-                  <th className="text-right px-4 py-2.5 text-[10px] uppercase tracking-wider font-bold rounded-tr">Total (SAR)</th>
+                  <th className="text-start px-4 py-2.5 text-[10px] uppercase tracking-wider font-bold rounded-s">{t("invoice:lineItems.description")}</th>
+                  <th className="text-start px-4 py-2.5 text-[10px] uppercase tracking-wider font-bold hidden sm:table-cell">{t("invoice:lineItems.partNo")}</th>
+                  <th className="text-center px-4 py-2.5 text-[10px] uppercase tracking-wider font-bold w-16">{t("invoice:lineItems.qty")}</th>
+                  <th className="text-end px-4 py-2.5 text-[10px] uppercase tracking-wider font-bold">{t("invoice:lineItems.unit", { currency: t("common:currency") })}</th>
+                  <th className="text-end px-4 py-2.5 text-[10px] uppercase tracking-wider font-bold rounded-e">{t("invoice:lineItems.total", { currency: t("common:currency") })}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 font-mono text-xs">
@@ -256,16 +248,16 @@ export default function Invoice() {
                   <tr className="hover:bg-zinc-50">
                     <td className="px-4 py-3">
                       <div>
-                        <p className="font-bold text-zinc-900 font-sans text-sm">Labor Charges</p>
+                        <p className="font-bold text-zinc-900 font-sans text-sm">{t("invoice:lineItems.laborCharges")}</p>
                         <p className="text-zinc-500 text-[10px] font-sans mt-0.5">
-                          Assigned: {wo.mechanics && wo.mechanics.length > 0 ? wo.mechanics.map((m: any) => m.fullName).join(", ") : "Workshop Team"}
+                          {t("invoice:lineItems.assigned")}: {wo.mechanics && wo.mechanics.length > 0 ? wo.mechanics.map((m: any) => m.fullName).join(", ") : t("invoice:lineItems.workshopTeam")}
                         </p>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-zinc-400 hidden sm:table-cell">—</td>
                     <td className="px-4 py-3 text-center text-zinc-600">1</td>
-                    <td className="px-4 py-3 text-right">{fmt(laborCost)}</td>
-                    <td className="px-4 py-3 text-right font-bold text-zinc-900">{fmt(laborCost)}</td>
+                    <td className="px-4 py-3 text-end">{fmt(laborCost)}</td>
+                    <td className="px-4 py-3 text-end font-bold text-zinc-900">{fmt(laborCost)}</td>
                   </tr>
                 )}
 
@@ -275,12 +267,12 @@ export default function Invoice() {
                   return (
                     <tr key={p.id} className="hover:bg-zinc-50">
                       <td className="px-4 py-3">
-                        <p className="font-bold text-zinc-900 font-sans text-sm">{p.part?.name ?? "Unknown Part"}</p>
+                        <p className="font-bold text-zinc-900 font-sans text-sm">{p.part?.name ?? t("invoice:lineItems.unknownPart")}</p>
                       </td>
                       <td className="px-4 py-3 text-zinc-500 hidden sm:table-cell">{p.part?.partNumber ?? "—"}</td>
                       <td className="px-4 py-3 text-center font-bold text-zinc-700">{p.quantity}</td>
-                      <td className="px-4 py-3 text-right">{fmt(p.unitPrice)}</td>
-                      <td className="px-4 py-3 text-right font-bold text-zinc-900">{fmt(lineTotal)}</td>
+                      <td className="px-4 py-3 text-end">{fmt(p.unitPrice)}</td>
+                      <td className="px-4 py-3 text-end font-bold text-zinc-900">{fmt(lineTotal)}</td>
                     </tr>
                   );
                 })}
@@ -288,7 +280,7 @@ export default function Invoice() {
                 {laborCost === 0 && partsList.length === 0 && (
                   <tr>
                     <td colSpan={5} className="px-4 py-6 text-center text-zinc-400 text-xs">
-                      No line items recorded yet.
+                      {t("invoice:lineItems.empty")}
                     </td>
                   </tr>
                 )}
@@ -298,32 +290,32 @@ export default function Invoice() {
 
           {/* Cost Summary */}
           <div className="px-10 py-6 border-b border-zinc-200">
-            <div className="ml-auto max-w-xs space-y-2">
+            <div className="ms-auto max-w-xs space-y-2">
               <div className="flex justify-between text-sm text-zinc-600">
-                <span className="font-medium">Labor</span>
-                <span className="font-mono">SAR {fmt(laborCost)}</span>
+                <span className="font-medium">{t("invoice:summary.labor")}</span>
+                <span className="font-mono">{t("common:currency")} {fmt(laborCost)}</span>
               </div>
               <div className="flex justify-between text-sm text-zinc-600">
-                <span className="font-medium">Parts</span>
-                <span className="font-mono">SAR {fmt(partsCost)}</span>
+                <span className="font-medium">{t("invoice:summary.parts")}</span>
+                <span className="font-mono">{t("common:currency")} {fmt(partsCost)}</span>
               </div>
               <div className="flex justify-between text-sm text-zinc-600 border-t border-zinc-200 pt-2 mt-2">
-                <span className="font-semibold">Subtotal</span>
-                <span className="font-mono font-semibold">SAR {fmt(subtotal)}</span>
+                <span className="font-semibold">{t("invoice:summary.subtotal")}</span>
+                <span className="font-mono font-semibold">{t("common:currency")} {fmt(subtotal)}</span>
               </div>
               <div className="flex justify-between text-sm text-zinc-500">
-                <span>VAT (15%)</span>
-                <span className="font-mono">SAR {fmt(vat)}</span>
+                <span>{t("invoice:summary.vat")}</span>
+                <span className="font-mono">{t("common:currency")} {fmt(vat)}</span>
               </div>
               <div className="flex justify-between items-center bg-zinc-900 text-white rounded-md px-4 py-3 mt-2">
-                <span className="font-extrabold uppercase tracking-wider text-sm">Total Due</span>
-                <span className="font-mono font-extrabold text-xl text-orange-400">SAR {fmt(total)}</span>
+                <span className="font-extrabold uppercase tracking-wider text-sm">{t("invoice:summary.totalDue")}</span>
+                <span className="font-mono font-extrabold text-xl text-orange-400">{t("common:currency")} {fmt(total)}</span>
               </div>
 
               {/* Payment status */}
               {wo.paymentStatus && (
                 <div className="flex justify-between items-center text-xs mt-2 pt-2 border-t border-zinc-200">
-                  <span className="text-zinc-500 font-medium">Payment Status</span>
+                  <span className="text-zinc-500 font-medium">{t("invoice:summary.paymentStatus")}</span>
                   <span className={`font-bold uppercase tracking-wide px-2.5 py-1 rounded text-[10px] ${
                     wo.paymentStatus === "paid"
                       ? "bg-emerald-100 text-emerald-700"
@@ -331,14 +323,14 @@ export default function Invoice() {
                       ? "bg-amber-100 text-amber-700"
                       : "bg-red-100 text-red-700"
                   }`}>
-                    {wo.paymentStatus}
+                    {t(`invoice:paymentStatus.${wo.paymentStatus}`, wo.paymentStatus)}
                   </span>
                 </div>
               )}
               {wo.paymentMethod && (
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-zinc-500 font-medium">Payment Method</span>
-                  <span className="font-mono font-semibold text-zinc-700 capitalize">{wo.paymentMethod.replace(/_/g, " ")}</span>
+                  <span className="text-zinc-500 font-medium">{t("invoice:summary.paymentMethod")}</span>
+                  <span className="font-mono font-semibold text-zinc-700 capitalize">{t(`invoice:paymentMethod.${wo.paymentMethod}`, wo.paymentMethod.replace(/_/g, " "))}</span>
                 </div>
               )}
             </div>
@@ -347,9 +339,9 @@ export default function Invoice() {
           {/* Signatures */}
           <div className="px-10 py-8 border-b border-zinc-200 grid grid-cols-3 gap-8">
             {[
-              { label: "Prepared By", sub: "Workshop" },
-              { label: "Received By", sub: customer?.fullName ?? "Customer" },
-              { label: "Authorized By", sub: "Management" },
+              { label: t("invoice:signatures.preparedBy"), sub: t("invoice:signatures.workshop") },
+              { label: t("invoice:signatures.receivedBy"), sub: customer?.fullName ?? t("invoice:signatures.customer") },
+              { label: t("invoice:signatures.authorizedBy"), sub: t("invoice:signatures.management") },
             ].map(({ label, sub }) => (
               <div key={label} className="flex flex-col items-center gap-2">
                 <div className="w-full border-b-2 border-zinc-300 h-12" />
@@ -363,15 +355,15 @@ export default function Invoice() {
 
           {/* Footer */}
           <div className="px-10 py-5 bg-zinc-50 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
-            <div className="space-y-0.5 text-center sm:text-left">
-              <p className="font-bold text-zinc-500">Terms & Conditions</p>
-              <p>Payment is due upon delivery. All parts carry a 90-day warranty.</p>
-              <p>Disputes must be raised within 7 days of invoice issuance.</p>
+            <div className="space-y-0.5 text-center sm:text-start">
+              <p className="font-bold text-zinc-500">{t("invoice:footer.termsTitle")}</p>
+              <p>{t("invoice:footer.terms1")}</p>
+              <p>{t("invoice:footer.terms2")}</p>
             </div>
-            <div className="text-center sm:text-right space-y-0.5 font-mono">
+            <div className="text-center sm:text-end space-y-0.5 font-mono">
               <p className="font-bold text-zinc-500">WorkshopOS</p>
-              <p>Generated: {new Date().toLocaleDateString("en-GB")}</p>
-              <p className="text-[10px]">Invoice Ref: {wo.orderNumber}</p>
+              <p>{t("invoice:footer.generated")}: {formatDate(new Date())}</p>
+              <p className="text-[10px]">{t("invoice:footer.invoiceRef")}: {wo.orderNumber}</p>
             </div>
           </div>
         </div>
