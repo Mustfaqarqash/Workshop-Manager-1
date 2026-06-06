@@ -9,37 +9,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Wrench,
-  Car,
-  Users,
-  Wallet,
-  PackageX,
-  ClipboardCheck,
-  TrendingUp,
-  AlertTriangle,
-  ChevronRight,
-  Activity,
-  ArrowUpRight,
-  ArrowDownRight
+  Wrench, Car, Users, Wallet, PackageX, ClipboardCheck,
+  TrendingUp, AlertTriangle, ChevronRight, Activity, ArrowUpRight,
 } from "lucide-react";
 import {
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  PieChart,
-  Pie,
-  Cell,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
+  AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { formatDate } from "@/lib/format";
+import { CurrencyConverter } from "@/components/currency-converter";
 
 const STATUS_COLORS: Record<string, string> = {
   new: "bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
@@ -55,23 +35,14 @@ const STATUS_COLORS: Record<string, string> = {
 const PIE_COLORS = ["#f97316", "#3b82f6", "#10b981", "#ef4444", "#8b5cf6", "#06b6d4", "#eab308"];
 
 function StatCard({
-  title,
-  value,
-  subtitle,
-  icon: Icon,
-  alert,
-  isLoading,
+  title, value, subtitle, icon: Icon, alert, isLoading, trend,
 }: {
-  title: string;
-  value: string | number;
-  subtitle: string;
-  icon: React.ElementType;
-  alert?: boolean;
-  isLoading?: boolean;
+  title: string; value: string | number; subtitle: string;
+  icon: React.ElementType; alert?: boolean; isLoading?: boolean; trend?: number;
 }) {
   return (
     <Card className={`relative overflow-hidden transition-all duration-200 ${alert ? "border-destructive/50 bg-destructive/5 shadow-sm shadow-destructive/10" : "hover:border-primary/30 hover:shadow-sm"}`}>
-      <div className={`absolute top-0 end-0 p-3 opacity-10 ${alert ? "text-destructive" : "text-primary"}`}>
+      <div className={`absolute top-0 end-0 p-3 opacity-[0.07] ${alert ? "text-destructive" : "text-primary"}`}>
         <Icon className="w-16 h-16 transform rotate-12" />
       </div>
       <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0 relative z-10">
@@ -90,9 +61,17 @@ function StatCard({
             <div className={`text-3xl font-extrabold tracking-tight font-mono ${alert ? "text-destructive" : "text-foreground"}`}>
               {value}
             </div>
-            <p className={`text-xs mt-1.5 font-medium ${alert ? "text-destructive/80" : "text-muted-foreground"}`}>
-              {subtitle}
-            </p>
+            <div className="flex items-center gap-2 mt-1.5">
+              <p className={`text-xs font-medium ${alert ? "text-destructive/80" : "text-muted-foreground"}`}>
+                {subtitle}
+              </p>
+              {trend !== undefined && (
+                <span className={`text-[10px] font-bold flex items-center gap-0.5 ${trend >= 0 ? "text-emerald-600" : "text-red-500"}`}>
+                  <ArrowUpRight className={`w-2.5 h-2.5 ${trend < 0 ? "rotate-90" : ""}`} />
+                  {Math.abs(trend)}%
+                </span>
+              )}
+            </div>
           </>
         )}
       </CardContent>
@@ -105,28 +84,24 @@ export default function AdminDashboard() {
   const { data: stats, isLoading: statsLoading } = useGetDashboardStats({
     query: { queryKey: ["dashboardStats"] },
   });
-
   const { data: revenueData, isLoading: revenueLoading } = useGetRevenueChart({
     query: { queryKey: ["revenueChart"] },
   });
-
   const { data: mechanicData, isLoading: mechanicLoading } = useGetMechanicPerformance({
     query: { queryKey: ["mechanicPerformance"] },
   });
-
   const { data: recentOrders, isLoading: ordersLoading } = useGetRecentWorkOrders({
     query: { queryKey: ["recentWorkOrders"] },
   });
-
   const { data: faultTypes } = useGetFaultTypes({
     query: { queryKey: ["faultTypes"] },
   });
 
-  const fmtSAR = (v: number) =>
-    `${t("common:currency")} ${Math.round(v).toLocaleString()}`;
+  const fmtSAR = (v: number) => `${t("common:currency")} ${Math.round(v).toLocaleString()}`;
 
   return (
     <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-8">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
           <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wider mb-2">
@@ -193,8 +168,34 @@ export default function AdminDashboard() {
         />
       </div>
 
+      {/* Currency Converter */}
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <CurrencyConverter />
+        <Card className="md:col-span-2 lg:col-span-3 shadow-sm flex flex-col justify-center px-6 py-5">
+          <div className="flex items-center gap-2 mb-3">
+            <div className="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {t("dashboard:systemsOnline")}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
+            {[
+              { label: t("dashboard:kpi.revenueMtd"), value: stats?.monthlyRevenue ? fmtSAR(stats.monthlyRevenue) : "—", color: "text-primary" },
+              { label: t("dashboard:kpi.openOrders"), value: String(stats?.openWorkOrders ?? "—"), color: "text-foreground" },
+              { label: t("dashboard:kpi.activeVehicles"), value: String(stats?.vehiclesInWorkshop ?? "—"), color: "text-foreground" },
+              { label: t("dashboard:kpi.approvals"), value: String(stats?.pendingApprovals ?? "—"), color: (stats?.pendingApprovals ?? 0) > 0 ? "text-amber-600" : "text-foreground" },
+            ].map((item) => (
+              <div key={item.label} className="flex flex-col">
+                <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">{item.label}</span>
+                <span className={`font-mono font-bold text-lg ${item.color}`}>{statsLoading ? "—" : item.value}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Charts Row 1 */}
         <Card className="lg:col-span-2 shadow-sm">
           <CardHeader className="border-b border-border/50 pb-4">
             <div className="flex items-center justify-between">
@@ -222,29 +223,12 @@ export default function AdminDashboard() {
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" opacity={0.5} />
-                    <XAxis
-                      dataKey="month"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
-                      tickFormatter={(v) => v.slice(5)}
-                      dy={10}
-                    />
-                    <YAxis
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
-                      tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
-                      dx={-10}
-                    />
-                    <Tooltip
-                      formatter={(v: number) => [fmtSAR(v), undefined]}
-                      contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid var(--color-border)', backgroundColor: 'var(--color-card)', color: 'var(--color-foreground)' }}
-                      itemStyle={{ fontWeight: 600 }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: 12, paddingTop: '20px' }} iconType="circle" />
-                    <Area type="monotone" dataKey="revenue" name={t("dashboard:charts.revenue")} stroke="#f97316" fill="url(#revGrad)" strokeWidth={2} activeDot={{ r: 4, strokeWidth: 0, fill: '#f97316' }} />
-                    <Area type="monotone" dataKey="cost" name={t("dashboard:charts.cost")} stroke="#64748b" fill="url(#costGrad)" strokeWidth={2} activeDot={{ r: 4, strokeWidth: 0, fill: '#64748b' }} />
+                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} tickFormatter={(v) => v.slice(5)} dy={10} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} dx={-10} />
+                    <Tooltip formatter={(v: number) => [fmtSAR(v), undefined]} contentStyle={{ fontSize: 12, borderRadius: 6, border: "1px solid var(--color-border)", backgroundColor: "var(--color-card)", color: "var(--color-foreground)" }} itemStyle={{ fontWeight: 600 }} />
+                    <Legend wrapperStyle={{ fontSize: 12, paddingTop: "20px" }} iconType="circle" />
+                    <Area type="monotone" dataKey="revenue" name={t("dashboard:charts.revenue")} stroke="#f97316" fill="url(#revGrad)" strokeWidth={2} activeDot={{ r: 4, strokeWidth: 0, fill: "#f97316" }} />
+                    <Area type="monotone" dataKey="cost" name={t("dashboard:charts.cost")} stroke="#64748b" fill="url(#costGrad)" strokeWidth={2} activeDot={{ r: 4, strokeWidth: 0, fill: "#64748b" }} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -270,9 +254,7 @@ export default function AdminDashboard() {
           <CardContent className="p-0 flex-1 overflow-hidden flex flex-col">
             {ordersLoading ? (
               <div className="p-4 space-y-4">
-                {[...Array(5)].map((_, i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
-                ))}
+                {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
               </div>
             ) : (
               <div className="divide-y divide-border overflow-auto">
@@ -281,10 +263,7 @@ export default function AdminDashboard() {
                     <div className="p-3.5 hover:bg-muted/50 cursor-pointer transition-colors group flex flex-col gap-1.5">
                       <div className="flex items-center justify-between">
                         <span className="font-mono text-xs font-bold text-foreground group-hover:text-primary transition-colors">{order.orderNumber}</span>
-                        <Badge
-                          className={`text-[10px] px-1.5 py-0 uppercase tracking-wider font-semibold border ${STATUS_COLORS[order.status] ?? "bg-zinc-100"}`}
-                          variant="outline"
-                        >
+                        <Badge className={`text-[10px] px-1.5 py-0 uppercase tracking-wider font-semibold border ${STATUS_COLORS[order.status] ?? "bg-zinc-100"}`} variant="outline">
                           {t(`common:status.${order.status}`)}
                         </Badge>
                       </div>
@@ -296,7 +275,7 @@ export default function AdminDashboard() {
                   </Link>
                 ))}
                 {(!recentOrders || recentOrders.length === 0) && (
-                  <div className="flex flex-col items-center justify-center p-8 text-center h-full">
+                  <div className="flex flex-col items-center justify-center p-8 text-center">
                     <ClipboardCheck className="w-8 h-8 text-muted-foreground/30 mb-2" />
                     <p className="text-sm font-medium text-muted-foreground">{t("dashboard:charts.noActiveOrders")}</p>
                   </div>
@@ -307,9 +286,10 @@ export default function AdminDashboard() {
         </Card>
       </div>
 
+      {/* Bottom Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-         {/* Fault Distribution */}
-         <Card className="shadow-sm">
+        {/* Fault Distribution */}
+        <Card className="shadow-sm">
           <CardHeader className="border-b border-border/50 pb-4">
             <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-primary" />
@@ -327,26 +307,10 @@ export default function AdminDashboard() {
                 <div className="w-1/2 h-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie
-                        data={faultTypes.slice(0, 5)}
-                        dataKey="count"
-                        nameKey="serviceType"
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={55}
-                        outerRadius={80}
-                        stroke="var(--color-card)"
-                        strokeWidth={2}
-                      >
-                        {(faultTypes.slice(0, 5)).map((_, i) => (
-                          <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                        ))}
+                      <Pie data={faultTypes.slice(0, 5)} dataKey="count" nameKey="serviceType" cx="50%" cy="50%" innerRadius={55} outerRadius={80} stroke="var(--color-card)" strokeWidth={2}>
+                        {faultTypes.slice(0, 5).map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                       </Pie>
-                      <Tooltip 
-                        contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid var(--color-border)', backgroundColor: 'var(--color-card)', color: 'var(--color-foreground)' }}
-                        itemStyle={{ fontWeight: 600 }}
-                        formatter={(val: number) => [val, t("dashboard:charts.incidents")]}
-                      />
+                      <Tooltip contentStyle={{ fontSize: 12, borderRadius: 6, border: "1px solid var(--color-border)", backgroundColor: "var(--color-card)", color: "var(--color-foreground)" }} itemStyle={{ fontWeight: 600 }} formatter={(val: number) => [val, t("dashboard:charts.incidents")]} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
@@ -387,12 +351,9 @@ export default function AdminDashboard() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={mechanicData} layout="vertical" margin={{ top: 0, right: 10, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--color-border)" opacity={0.5} />
-                    <XAxis type="number" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }} />
-                    <YAxis dataKey="fullName" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--color-foreground)', fontWeight: 500 }} width={100} />
-                    <Tooltip 
-                      contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid var(--color-border)', backgroundColor: 'var(--color-card)', color: 'var(--color-foreground)' }}
-                      cursor={{ fill: 'var(--color-muted)' }}
-                    />
+                    <XAxis type="number" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} />
+                    <YAxis dataKey="fullName" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--color-foreground)", fontWeight: 500 }} width={100} />
+                    <Tooltip contentStyle={{ fontSize: 12, borderRadius: 6, border: "1px solid var(--color-border)", backgroundColor: "var(--color-card)", color: "var(--color-foreground)" }} cursor={{ fill: "var(--color-muted)" }} />
                     <Bar dataKey="completedOrders" name={t("dashboard:charts.jobsCompleted")} fill="#f97316" radius={[0, 4, 4, 0]} barSize={20} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -408,8 +369,7 @@ export default function AdminDashboard() {
 function PlusIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
     <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 12h14" />
-      <path d="M12 5v14" />
+      <path d="M5 12h14" /><path d="M12 5v14" />
     </svg>
   );
 }

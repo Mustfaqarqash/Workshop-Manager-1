@@ -1,6 +1,6 @@
 import { useListWorkOrders, useCustomerApproveWorkOrder, getListWorkOrdersQueryKey } from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDate } from "@/lib/format";
 import { useQueryClient } from "@tanstack/react-query";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Plus, ChevronRight, ClipboardList, CheckCircle2, XCircle, Clock } from "lucide-react";
+import { Search, Plus, ChevronRight, ClipboardList, CheckCircle2, XCircle, Clock, ChevronUp, ChevronDown } from "lucide-react";
 
 const STATUS_COLORS: Record<string, string> = {
   new: "bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
@@ -28,6 +28,8 @@ const PRIORITY_COLORS: Record<string, string> = {
   vip: "text-purple-600 font-bold",
 };
 
+const PRIORITY_ORDER: Record<string, number> = { vip: 0, urgent: 1, normal: 2 };
+
 const STATUS_TABS = [
   { labelKey: "tabs.all", value: "" },
   { labelKey: "tabs.needsApproval", value: "awaiting_approval" },
@@ -36,26 +38,75 @@ const STATUS_TABS = [
   { labelKey: "tabs.delivered", value: "delivered" },
 ];
 
+type SortDir = "asc" | "desc";
+
+function SortTh({
+  col, children, sortKey, sortDir, onSort, className = "",
+}: {
+  col: string; children: React.ReactNode; sortKey: string | null;
+  sortDir: SortDir; onSort: (k: string) => void; className?: string;
+}) {
+  const active = sortKey === col;
+  return (
+    <th className={`px-4 py-3 font-medium ${className}`}>
+      <button
+        onClick={() => onSort(col)}
+        className="flex items-center gap-1 hover:text-foreground transition-colors w-full group/sort"
+      >
+        <span className="flex-1 text-start">{children}</span>
+        <span className={`transition-opacity ${active ? "opacity-100 text-primary" : "opacity-0 group-hover/sort:opacity-40"}`}>
+          {active && sortDir === "desc" ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
+        </span>
+      </button>
+    </th>
+  );
+}
+
 export default function WorkOrders() {
   const { t } = useTranslation(["workOrders", "common"]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [sortKey, setSortKey] = useState<string | null>(null);
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const approveOrder = useCustomerApproveWorkOrder();
 
-  const params: Record<string, any> = { search, limit: 50 };
+  const params: Record<string, any> = { search, limit: 200 };
   if (statusFilter) params.status = statusFilter;
 
   const { data: workOrders, isLoading } = useListWorkOrders(params);
 
-  // Count orders needing approval for badge
   const { data: pendingApprovals } = useListWorkOrders(
     { status: "awaiting_approval" as any, limit: 100 },
     { query: { queryKey: getListWorkOrdersQueryKey({ status: "awaiting_approval" as any, limit: 100 }) } }
   );
   const pendingCount = pendingApprovals?.length ?? 0;
+
+  function handleSort(key: string) {
+    if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else { setSortKey(key); setSortDir("asc"); }
+  }
+
+  const sorted = useMemo(() => {
+    if (!workOrders) return workOrders;
+    const data = [...workOrders];
+    if (!sortKey) return data;
+    return data.sort((a: any, b: any) => {
+      let av: any, bv: any;
+      if (sortKey === "priority") { av = PRIORITY_ORDER[a.priority] ?? 99; bv = PRIORITY_ORDER[b.priority] ?? 99; }
+      else if (sortKey === "customerName") { av = a.customer?.fullName ?? ""; bv = b.customer?.fullName ?? ""; }
+      else { av = a[sortKey] ?? ""; bv = b[sortKey] ?? ""; }
+      const cmp =
+        typeof av === "number" && typeof bv === "number"
+          ? av - bv
+          : String(av).localeCompare(String(bv), undefined, { numeric: true });
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+  }, [workOrders, sortKey, sortDir]);
+
+  const sortProps = { sortKey, sortDir, onSort: handleSort };
 
   const handleQuickApprove = (e: React.MouseEvent, woId: number) => {
     e.stopPropagation();
@@ -82,7 +133,6 @@ export default function WorkOrders() {
         </Button>
       </div>
 
-      {/* Pending Approval Banner */}
       {pendingCount > 0 && !statusFilter && !search && (
         <div
           className="bg-amber-50 border border-amber-300 rounded-lg px-5 py-3.5 flex items-center justify-between gap-4 cursor-pointer hover:bg-amber-100 transition-colors dark:bg-amber-900/20 dark:border-amber-700"
@@ -96,9 +146,7 @@ export default function WorkOrders() {
               <p className="font-bold text-amber-800 dark:text-amber-400 text-sm">
                 {t("workOrders:banner.waiting", { count: pendingCount })}
               </p>
-              <p className="text-xs text-amber-700/70 dark:text-amber-500/70">
-                {t("workOrders:banner.description")}
-              </p>
+              <p className="text-xs text-amber-700/70 dark:text-amber-500/70">{t("workOrders:banner.description")}</p>
             </div>
           </div>
           <Button size="sm" className="bg-amber-500 hover:bg-amber-600 text-white font-bold tracking-wide shrink-0 text-xs">
@@ -107,7 +155,6 @@ export default function WorkOrders() {
         </div>
       )}
 
-      {/* Status Filter Tabs */}
       <div className="flex gap-1.5 flex-wrap shrink-0">
         {STATUS_TABS.map((tab) => (
           <button
@@ -131,7 +178,6 @@ export default function WorkOrders() {
         ))}
       </div>
 
-      {/* Integrated Toolbar */}
       <div className="bg-card border border-border rounded-t-lg p-3 flex gap-3 items-center shrink-0 shadow-sm z-10 relative">
         <div className="relative w-full max-w-md">
           <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -142,37 +188,41 @@ export default function WorkOrders() {
             className="ps-9 bg-background h-9 text-sm focus-visible:ring-1 border-border/60 font-mono"
           />
         </div>
-        {(search || statusFilter) && (
-          <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => { setSearch(""); setStatusFilter(""); }}>
-            {t("workOrders:clearFilters")}
-          </Button>
-        )}
+        <div className="flex items-center gap-3 ms-auto">
+          {(search || statusFilter) && (
+            <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => { setSearch(""); setStatusFilter(""); }}>
+              {t("workOrders:clearFilters")}
+            </Button>
+          )}
+          {workOrders && (
+            <span className="text-xs font-semibold text-muted-foreground tracking-wider whitespace-nowrap">
+              {workOrders.length} {t("common:labels.all")}
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Table Container */}
       <div className="flex-1 border border-t-0 border-border rounded-b-lg bg-card overflow-hidden flex flex-col shadow-sm relative -mt-6 pt-6">
         {isLoading ? (
           <div className="p-4 space-y-3">
-            {[...Array(10)].map((_, i) => (
-              <Skeleton key={i} className="h-12 w-full rounded" />
-            ))}
+            {[...Array(10)].map((_, i) => <Skeleton key={i} className="h-12 w-full rounded" />)}
           </div>
         ) : (
           <div className="flex-1 overflow-auto">
             <table className="w-full text-sm text-start">
               <thead className="text-xs text-muted-foreground uppercase tracking-wider font-semibold bg-muted/50 sticky top-0 z-10 backdrop-blur-sm border-b border-border">
                 <tr>
-                  <th className="px-4 py-3 font-medium w-32">{t("workOrders:table.orderId")}</th>
-                  <th className="px-4 py-3 font-medium">{t("workOrders:table.customer")}</th>
+                  <SortTh col="orderNumber" className="w-32" {...sortProps}>{t("workOrders:table.orderId")}</SortTh>
+                  <SortTh col="customerName" {...sortProps}>{t("workOrders:table.customer")}</SortTh>
                   <th className="px-4 py-3 font-medium">{t("workOrders:table.vehicle")}</th>
-                  <th className="px-4 py-3 font-medium">{t("workOrders:table.priority")}</th>
-                  <th className="px-4 py-3 font-medium">{t("workOrders:table.status")}</th>
-                  <th className="px-4 py-3 font-medium text-end">{t("workOrders:table.date")}</th>
+                  <SortTh col="priority" {...sortProps}>{t("workOrders:table.priority")}</SortTh>
+                  <SortTh col="status" {...sortProps}>{t("workOrders:table.status")}</SortTh>
+                  <SortTh col="createdAt" className="text-end" {...sortProps}>{t("workOrders:table.date")}</SortTh>
                   <th className="px-4 py-3 w-36"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                {workOrders?.map((wo) => {
+                {sorted?.map((wo) => {
                   const needsApproval = wo.status === "awaiting_approval";
                   return (
                     <tr
@@ -246,7 +296,7 @@ export default function WorkOrders() {
                     </tr>
                   );
                 })}
-                {workOrders?.length === 0 && (
+                {sorted?.length === 0 && (
                   <tr>
                     <td colSpan={7}>
                       <div className="flex flex-col items-center justify-center p-12 text-center">
@@ -255,9 +305,7 @@ export default function WorkOrders() {
                           {statusFilter === "awaiting_approval" ? t("workOrders:empty.noApprovalTitle") : t("workOrders:empty.noOrdersTitle")}
                         </p>
                         <p className="text-sm text-muted-foreground mt-1">
-                          {statusFilter === "awaiting_approval"
-                            ? t("workOrders:empty.noApprovalDesc")
-                            : t("workOrders:empty.noOrdersDesc")}
+                          {statusFilter === "awaiting_approval" ? t("workOrders:empty.noApprovalDesc") : t("workOrders:empty.noOrdersDesc")}
                         </p>
                       </div>
                     </td>
