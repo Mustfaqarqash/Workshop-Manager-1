@@ -3,6 +3,7 @@ import { useParams, Link, useLocation } from "wouter";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
+import { sarToJod } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -135,7 +136,7 @@ export default function CustomerDetail() {
                 <Card className="bg-primary/5 border-primary/20 shadow-none">
                    <CardContent className="p-4">
                       <p className="text-[10px] uppercase tracking-wider font-bold text-primary mb-1">{t("customers:detail.lifetimeValue")}</p>
-                      <p className="text-xl font-extrabold font-mono tracking-tight text-foreground">{t("common:currency")} {Number((summary as any).totalSpend ?? 0).toLocaleString()}</p>
+                      <p className="text-xl font-extrabold font-mono tracking-tight text-foreground">{t("common:currency")} {sarToJod(Number((summary as any).totalSpend ?? 0)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</p>
                    </CardContent>
                 </Card>
                 <Card className="shadow-none border-border/60 bg-card">
@@ -303,7 +304,7 @@ export default function CustomerDetail() {
                                </Badge>
                              </td>
                              <td className="px-4 py-3 text-end font-mono font-medium text-xs">
-                                {wo.actualCost ? `${t("common:currency")} ${Number(wo.actualCost).toLocaleString()}` : "—"}
+                                {wo.actualCost ? `${t("common:currency")} ${sarToJod(Number(wo.actualCost)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}` : "—"}
                              </td>
                           </tr>
                         ))}

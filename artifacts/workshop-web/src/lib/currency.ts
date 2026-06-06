@@ -11,6 +11,11 @@ export function jodToSar(jod: number): number {
   return jod * JOD_TO_SAR;
 }
 
+/** Format a SAR-stored value as JOD for display. Uses JOD's standard 3 fils decimals. */
+export function formatPrice(sar: number, decimals = 3): string {
+  return `JOD ${sarToJod(sar).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+}
+
 export function formatJOD(jod: number, decimals = 3): string {
   return `JOD ${jod.toFixed(decimals)}`;
 }

@@ -88,7 +88,7 @@ export default {
     receptionist: "موظف استقبال",
     customer: "عميل",
   },
-  currency: "ر.س",
+  currency: "د.أ",
   units: {
     km: "كم",
   },

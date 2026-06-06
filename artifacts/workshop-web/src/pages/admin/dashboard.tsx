@@ -20,6 +20,7 @@ import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { formatDate } from "@/lib/format";
 import { CurrencyConverter } from "@/components/currency-converter";
+import { sarToJod } from "@/lib/currency";
 
 const STATUS_COLORS: Record<string, string> = {
   new: "bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
@@ -97,7 +98,7 @@ export default function AdminDashboard() {
     query: { queryKey: ["faultTypes"] },
   });
 
-  const fmtSAR = (v: number) => `${t("common:currency")} ${Math.round(v).toLocaleString()}`;
+  const fmtJOD = (v: number) => `${t("common:currency")} ${sarToJod(Math.round(v)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`;
 
   return (
     <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-8">
@@ -180,7 +181,7 @@ export default function AdminDashboard() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
             {[
-              { label: t("dashboard:kpi.revenueMtd"), value: stats?.monthlyRevenue ? fmtSAR(stats.monthlyRevenue) : "—", color: "text-primary" },
+              { label: t("dashboard:kpi.revenueMtd"), value: stats?.monthlyRevenue ? fmtJOD(stats.monthlyRevenue) : "—", color: "text-primary" },
               { label: t("dashboard:kpi.openOrders"), value: String(stats?.openWorkOrders ?? "—"), color: "text-foreground" },
               { label: t("dashboard:kpi.activeVehicles"), value: String(stats?.vehiclesInWorkshop ?? "—"), color: "text-foreground" },
               { label: t("dashboard:kpi.approvals"), value: String(stats?.pendingApprovals ?? "—"), color: (stats?.pendingApprovals ?? 0) > 0 ? "text-amber-600" : "text-foreground" },
@@ -225,7 +226,7 @@ export default function AdminDashboard() {
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" opacity={0.5} />
                     <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} tickFormatter={(v) => v.slice(5)} dy={10} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} dx={-10} />
-                    <Tooltip formatter={(v: number) => [fmtSAR(v), undefined]} contentStyle={{ fontSize: 12, borderRadius: 6, border: "1px solid var(--color-border)", backgroundColor: "var(--color-card)", color: "var(--color-foreground)" }} itemStyle={{ fontWeight: 600 }} />
+                    <Tooltip formatter={(v: number) => [fmtJOD(v), undefined]} contentStyle={{ fontSize: 12, borderRadius: 6, border: "1px solid var(--color-border)", backgroundColor: "var(--color-card)", color: "var(--color-foreground)" }} itemStyle={{ fontWeight: 600 }} />
                     <Legend wrapperStyle={{ fontSize: 12, paddingTop: "20px" }} iconType="circle" />
                     <Area type="monotone" dataKey="revenue" name={t("dashboard:charts.revenue")} stroke="#f97316" fill="url(#revGrad)" strokeWidth={2} activeDot={{ r: 4, strokeWidth: 0, fill: "#f97316" }} />
                     <Area type="monotone" dataKey="cost" name={t("dashboard:charts.cost")} stroke="#64748b" fill="url(#costGrad)" strokeWidth={2} activeDot={{ r: 4, strokeWidth: 0, fill: "#64748b" }} />

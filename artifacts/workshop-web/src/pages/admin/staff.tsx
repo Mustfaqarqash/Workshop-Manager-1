@@ -2,6 +2,7 @@ import { useListStaff } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/lib/auth";
+import { sarToJod } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -122,7 +123,7 @@ export default function Staff() {
                         <DollarSign className="w-4 h-4 text-muted-foreground/60" />
                         <div className="flex flex-col">
                            <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:card.base")}</span>
-                           <span className="font-mono text-xs tabular-nums font-medium">{t("common:currency")} {member.baseSalary.toLocaleString()}</span>
+                           <span className="font-mono text-xs tabular-nums font-medium">{t("common:currency")} {sarToJod(Number(member.baseSalary)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</span>
                         </div>
                      </div>
                   )}

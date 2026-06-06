@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { sarToJod } from "@/lib/currency";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -488,10 +489,10 @@ export default function Inventory() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-end font-mono tabular-nums text-muted-foreground text-xs">
-                      {Number(part.buyPrice).toFixed(2)}
+                      {sarToJod(Number(part.buyPrice)).toFixed(3)}
                     </td>
                     <td className="px-4 py-3 text-end font-mono tabular-nums font-bold text-foreground text-xs">
-                      {Number(part.sellPrice).toFixed(2)}
+                      {sarToJod(Number(part.sellPrice)).toFixed(3)}
                     </td>
                     <td className="px-4 py-3 text-end">
                       <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-bold font-mono tracking-wider bg-primary/10 text-primary border-primary/20">

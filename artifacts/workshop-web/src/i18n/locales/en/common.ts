@@ -88,7 +88,7 @@ export default {
     receptionist: "Receptionist",
     customer: "Customer",
   },
-  currency: "SAR",
+  currency: "JOD",
   units: {
     km: "km",
   },

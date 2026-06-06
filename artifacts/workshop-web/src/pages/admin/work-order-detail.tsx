@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDateTime } from "@/lib/format";
+import { sarToJod } from "@/lib/currency";
 import {
   useGetWorkOrder,
   useUpdateWorkOrderStatus,
@@ -284,11 +285,11 @@ export default function WorkOrderDetail() {
                 <div>
                   <p className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground">{t("workOrders:detail.approval.estimatedTotal")}</p>
                   <p className="font-mono font-extrabold text-2xl text-amber-700 dark:text-amber-400">
-                    {wo.estimatedCost ? `${t("common:currency")} ${Number(wo.estimatedCost).toLocaleString()}` : <span className="text-muted-foreground text-lg">{t("workOrders:detail.approval.notSet")}</span>}
+                    {wo.estimatedCost ? `${t("common:currency")} ${sarToJod(Number(wo.estimatedCost)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}` : <span className="text-muted-foreground text-lg">{t("workOrders:detail.approval.notSet")}</span>}
                   </p>
                   {wo.laborCost && (
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      {t("workOrders:detail.approval.breakdown", { currency: t("common:currency"), labor: Number(wo.laborCost).toLocaleString(), parts: Number(wo.partsCost ?? 0).toLocaleString() })}
+                      {t("workOrders:detail.approval.breakdown", { currency: t("common:currency"), labor: sarToJod(Number(wo.laborCost)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 }), parts: sarToJod(Number(wo.partsCost ?? 0)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 }) })}
                     </p>
                   )}
                 </div>
@@ -562,8 +563,8 @@ export default function WorkOrderDetail() {
                                       <span className="text-[10px] text-muted-foreground font-mono">{p.part?.partNumber}</span>
                                    </div>
                                 </td>
-                                <td className="px-4 py-2 text-end text-xs">{t("common:currency")} {Number(p.unitPrice).toFixed(2)}</td>
-                                <td className="px-4 py-2 text-end font-bold text-xs">{t("common:currency")} {(p.quantity * Number(p.unitPrice)).toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+                                <td className="px-4 py-2 text-end text-xs">{t("common:currency")} {sarToJod(Number(p.unitPrice)).toFixed(3)}</td>
+                                <td className="px-4 py-2 text-end font-bold text-xs">{t("common:currency")} {sarToJod(p.quantity * Number(p.unitPrice)).toLocaleString(undefined, {minimumFractionDigits: 3, maximumFractionDigits: 3})}</td>
                              </tr>
                           ))}
                        </tbody>
@@ -590,24 +591,24 @@ export default function WorkOrderDetail() {
                 <div className="space-y-3 font-mono text-sm">
                   <div className="flex justify-between items-center py-1">
                     <span className="text-muted-foreground font-sans text-xs uppercase font-semibold tracking-wider">{t("workOrders:detail.financial.laborCost")}</span>
-                    <span className="font-medium">{wo.laborCost ? `${t("common:currency")} ${Number(wo.laborCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}</span>
+                    <span className="font-medium">{wo.laborCost ? `${t("common:currency")} ${sarToJod(Number(wo.laborCost)).toLocaleString(undefined, {minimumFractionDigits: 3, maximumFractionDigits: 3})}` : "—"}</span>
                   </div>
                   <div className="flex justify-between items-center py-1">
                     <span className="text-muted-foreground font-sans text-xs uppercase font-semibold tracking-wider">{t("workOrders:detail.financial.partsCost")}</span>
-                    <span className="font-medium">{wo.partsCost ? `${t("common:currency")} ${Number(wo.partsCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}</span>
+                    <span className="font-medium">{wo.partsCost ? `${t("common:currency")} ${sarToJod(Number(wo.partsCost)).toLocaleString(undefined, {minimumFractionDigits: 3, maximumFractionDigits: 3})}` : "—"}</span>
                   </div>
                   
                   <div className="h-px bg-border/60 my-2"></div>
                   
                   <div className="flex justify-between items-center py-1">
                     <span className="text-muted-foreground font-sans text-xs uppercase font-semibold tracking-wider">{t("workOrders:detail.financial.estimate")}</span>
-                    <span className="font-bold">{wo.estimatedCost ? `${t("common:currency")} ${Number(wo.estimatedCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}</span>
+                    <span className="font-bold">{wo.estimatedCost ? `${t("common:currency")} ${sarToJod(Number(wo.estimatedCost)).toLocaleString(undefined, {minimumFractionDigits: 3, maximumFractionDigits: 3})}` : "—"}</span>
                   </div>
                   
                   <div className="flex justify-between items-center bg-muted/50 p-2 rounded border border-border/50 mt-2">
                     <span className="font-sans text-xs uppercase font-extrabold tracking-wider">{t("workOrders:detail.financial.finalTotal")}</span>
                     <span className="font-extrabold text-lg text-primary">
-                       {wo.actualCost ? `${t("common:currency")} ${Number(wo.actualCost).toLocaleString(undefined, {minimumFractionDigits: 2})}` : "—"}
+                       {wo.actualCost ? `${t("common:currency")} ${sarToJod(Number(wo.actualCost)).toLocaleString(undefined, {minimumFractionDigits: 3, maximumFractionDigits: 3})}` : "—"}
                     </span>
                   </div>
                 </div>

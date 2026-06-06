@@ -37,7 +37,7 @@ Mercedes-Benz diesel workshop management system (Vito/Sprinter/Atego specialist)
 - Single `users` table for all roles (admin/mechanic/receptionist/customer) — role column distinguishes
 - Auth: SHA256+salt → base64 token `userId:timestamp`, stored in localStorage
 - Orval-generated hooks: params go DIRECTLY as first arg — never wrap in `{ params: {...} }`
-- No emojis anywhere in UI; currency displayed as "SAR X,XXX"
+- No emojis anywhere in UI; currency displayed as "JOD X.XXX" (3 decimal places — Jordanian fils)
 - Status flow: new → under_inspection → awaiting_approval → in_repair → ready_for_testing → ready_for_delivery → delivered
 
 ## Product

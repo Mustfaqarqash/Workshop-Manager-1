@@ -1,6 +1,7 @@
 import { useParams, Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { formatDate } from "@/lib/format";
+import { sarToJod } from "@/lib/currency";
 import {
   useGetWorkOrder,
   useListWorkOrderParts,
@@ -16,8 +17,8 @@ import { ArrowLeft, Printer, Wrench } from "lucide-react";
 const VAT_RATE = 0.15;
 
 function fmt(val: number | string | null | undefined): string {
-  if (val === null || val === undefined || val === "") return "0.00";
-  return Number(val).toLocaleString("en-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (val === null || val === undefined || val === "") return "0.000";
+  return sarToJod(Number(val)).toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 }
 
 export default function Invoice() {

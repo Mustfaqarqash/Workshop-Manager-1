@@ -11,15 +11,27 @@ description: Fixed-rate SAR↔JOD conversion utilities and widget locations.
 - `artifacts/workshop-web/src/lib/currency.ts` — `sarToJod()`, `jodToSar()`, `SAR_TO_JOD`, `JOD_TO_SAR`
 - `artifacts/workshop-web/src/components/currency-converter.tsx` — interactive bidirectional widget; supports `compact` and full `Card` modes
 
-## Usage
-```tsx
-import { CurrencyConverter } from "@/components/currency-converter";
-import { sarToJod } from "@/lib/currency";
+## Display convention
+JOD is the **primary** display currency throughout the app. Prices are stored as SAR in the DB; conversion happens at the display layer using `sarToJod()`. Use 3 decimal places (fils) for all monetary output.
 
-// In reports.tsx: show JOD equivalent
-<p>≈ JOD {sarToJod(amount).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</p>
+```tsx
+import { sarToJod } from "@/lib/currency";
+// Display: {sarToJod(sarAmount).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+// or use the helper:
+import { formatPrice } from "@/lib/currency";
+// formatPrice(sarAmount) → "JOD X.XXX"
 ```
 
-## Placement
-- Dashboard: added as a Card widget between KPI row and charts (grid with system status summary)
-- Reports: added JOD equivalents under each SAR amount in financial cards + full JOD breakdown card panel
+## What was changed (display layer only)
+- `en/common.ts` currency: "JOD", `ar/common.ts` currency: "د.أ"
+- dashboard `fmtJOD` helper (was `fmtSAR`), + import sarToJod
+- reports: primary KPI amounts + chart tooltip/Y-axis use sarToJod; JOD breakdown panel removed (redundant)
+- invoice `fmt()` uses sarToJod (3 dp)
+- work-order-detail: all 6 cost fields use sarToJod
+- customer-detail: totalSpend + actualCost use sarToJod
+- staff: baseSalary card uses sarToJod
+- staff-detail: revenueGenerated, baseSalary, salary table use sarToJod
+- inventory: buyPrice/sellPrice table display uses sarToJod
+
+## Widget
+- `CurrencyConverter` in reports page (standalone, for ad-hoc conversion)

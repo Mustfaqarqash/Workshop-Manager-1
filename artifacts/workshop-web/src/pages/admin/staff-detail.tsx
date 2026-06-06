@@ -3,6 +3,7 @@ import { useParams, Link, useLocation } from "wouter";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDate } from "@/lib/format";
+import { sarToJod } from "@/lib/currency";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -266,7 +267,7 @@ export default function StaffDetail() {
                 {[
                   { label: t("staff:kpi.jobsCompleted"), value: (performance as any).ordersCompleted ?? 0 },
                   { label: t("staff:kpi.ratingAvg"), value: (performance as any).avgRating ? `${Number((performance as any).avgRating).toFixed(1)}` : "—", star: true },
-                  { label: t("staff:kpi.revenueGen"), value: `${t("common:currency")} ${Number((performance as any).revenueGenerated ?? 0).toLocaleString()}`, small: true },
+                  { label: t("staff:kpi.revenueGen"), value: `${t("common:currency")} ${sarToJod(Number((performance as any).revenueGenerated ?? 0)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`, small: true },
                   { label: t("staff:kpi.activeItems"), value: staff?.activeOrderCount ?? 0, hl: (staff?.activeOrderCount ?? 0) > 0 },
                 ].map(({ label, value, star, hl, small }) => (
                   <Card key={label} className={`shadow-none border-border/60 ${hl ? 'border-primary/40 bg-primary/5' : 'bg-muted/30'}`}>
@@ -380,7 +381,7 @@ export default function StaffDetail() {
               <CardContent className="pt-4 space-y-3">
                 <div className="flex justify-between items-center py-1">
                   <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:contract.baseSalary")}</span>
-                  <span className="font-mono font-bold">{t("common:currency")} {Number(staff?.baseSalary ?? 0).toLocaleString()}</span>
+                  <span className="font-mono font-bold">{t("common:currency")} {sarToJod(Number(staff?.baseSalary ?? 0)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</span>
                 </div>
                 <div className="flex justify-between items-center py-1">
                   <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{t("staff:contract.commissionRate")}</span>
@@ -414,7 +415,7 @@ export default function StaffDetail() {
                         {(salaries as any[]).map((sal: any) => (
                           <tr key={sal.id} className="hover:bg-muted/20 transition-colors">
                              <td className="px-3 py-2.5 font-bold">{sal.month}/{sal.year}</td>
-                             <td className="px-3 py-2.5 text-end font-medium">{t("common:currency")} {Number(sal.totalAmount).toLocaleString()}</td>
+                             <td className="px-3 py-2.5 text-end font-medium">{t("common:currency")} {sarToJod(Number(sal.totalAmount)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</td>
                              <td className="px-3 py-2.5 text-end">
                                 <div className={`w-2 h-2 rounded-full inline-block ${sal.status === 'paid' ? 'bg-emerald-500' : 'bg-amber-500'}`}></div>
                              </td>

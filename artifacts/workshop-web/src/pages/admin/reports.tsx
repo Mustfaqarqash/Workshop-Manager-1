@@ -48,19 +48,16 @@ export default function Reports() {
               </CardHeader>
               <CardContent>
                 <p className="text-3xl font-extrabold font-mono tracking-tight text-foreground">
-                  {currency} {totalRevenue.toLocaleString()}
-                </p>
-                <p className="text-xs font-mono text-muted-foreground mt-0.5">
-                  ≈ JOD {sarToJod(totalRevenue).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                  {currency} {sarToJod(totalRevenue).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
                 </p>
                 <div className="flex items-center gap-4 mt-3 pt-3 border-t border-border/50 text-xs">
                   <div className="flex flex-col">
                     <span className="text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">{t("reports:cards.labor")}</span>
-                    <span className="font-mono font-medium">{(report?.laborRevenue ?? 0).toLocaleString()}</span>
+                    <span className="font-mono font-medium">{sarToJod(Number(report?.laborRevenue ?? 0)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</span>
                   </div>
                   <div className="flex flex-col">
                     <span className="text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">{t("reports:cards.parts")}</span>
-                    <span className="font-mono font-medium">{(report?.partsRevenue ?? 0).toLocaleString()}</span>
+                    <span className="font-mono font-medium">{sarToJod(Number(report?.partsRevenue ?? 0)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</span>
                   </div>
                 </div>
               </CardContent>
@@ -74,10 +71,7 @@ export default function Reports() {
               </CardHeader>
               <CardContent>
                 <p className="text-3xl font-extrabold font-mono tracking-tight text-foreground">
-                  {currency} {totalCost.toLocaleString()}
-                </p>
-                <p className="text-xs font-mono text-muted-foreground mt-0.5">
-                  ≈ JOD {sarToJod(totalCost).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                  {currency} {sarToJod(totalCost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
                 </p>
                 <div className="mt-3 pt-3 border-t border-border/50 text-xs text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">
                   {t("reports:cards.costsCaption")}
@@ -96,16 +90,13 @@ export default function Reports() {
               </CardHeader>
               <CardContent>
                 <p className="text-3xl font-extrabold font-mono tracking-tight text-emerald-600 dark:text-emerald-500">
-                  {currency} {netProfit.toLocaleString()}
-                </p>
-                <p className="text-xs font-mono text-emerald-600/70 dark:text-emerald-500/70 mt-0.5">
-                  ≈ JOD {sarToJod(netProfit).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                  {currency} {sarToJod(netProfit).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
                 </p>
                 <div className="mt-3 pt-3 border-t border-border/50 text-xs flex gap-6">
                   <div className="flex flex-col">
                     <span className="text-muted-foreground uppercase tracking-wider font-semibold text-[9px]">{t("reports:cards.pendingInvoices")}</span>
                     <span className="font-mono font-medium text-amber-600 dark:text-amber-500">
-                      {Number(report?.pendingInvoicesAmount ?? 0).toLocaleString()} {currency}
+                      {currency} {sarToJod(Number(report?.pendingInvoicesAmount ?? 0)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
                     </span>
                   </div>
                 </div>
@@ -114,39 +105,8 @@ export default function Reports() {
           </div>
 
           {/* Currency Converter */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <CurrencyConverter className="md:col-span-1" />
-            <Card className="md:col-span-3 shadow-sm flex items-center px-6 py-5">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 w-full">
-                <div className="flex flex-col gap-1">
-                  <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
-                    {t("reports:cards.totalRevenue")} in JOD
-                  </span>
-                  <span className="font-mono font-extrabold text-2xl text-foreground">
-                    {sarToJod(totalRevenue).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
-                  </span>
-                  <span className="text-xs text-muted-foreground font-mono">Jordanian Dinar</span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
-                    {t("reports:cards.totalCosts")} in JOD
-                  </span>
-                  <span className="font-mono font-extrabold text-2xl text-foreground">
-                    {sarToJod(totalCost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
-                  </span>
-                  <span className="text-xs text-muted-foreground font-mono">Jordanian Dinar</span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
-                    {t("reports:cards.netProfit")} in JOD
-                  </span>
-                  <span className="font-mono font-extrabold text-2xl text-emerald-600">
-                    {sarToJod(netProfit).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
-                  </span>
-                  <span className="text-xs text-muted-foreground font-mono">Jordanian Dinar</span>
-                </div>
-              </div>
-            </Card>
+          <div className="flex">
+            <CurrencyConverter />
           </div>
 
           {/* Revenue / Cost / Profit Chart */}
@@ -176,9 +136,9 @@ export default function Reports() {
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" opacity={0.5} />
                     <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--color-muted-foreground)", fontFamily: "var(--font-mono)" }} dy={10} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--color-muted-foreground)", fontFamily: "var(--font-mono)" }} tickFormatter={(value) => `${(value / 1000)}k`} dx={-10} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--color-muted-foreground)", fontFamily: "var(--font-mono)" }} tickFormatter={(value) => Math.round(sarToJod(value)).toLocaleString()} dx={-10} />
                     <Tooltip
-                      formatter={(value: number) => [`${currency} ${value.toLocaleString()}`, undefined]}
+                      formatter={(value: number) => [`${currency} ${sarToJod(value).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`, undefined]}
                       contentStyle={{ fontSize: 12, borderRadius: 6, border: "1px solid var(--color-border)", backgroundColor: "var(--color-card)", color: "var(--color-foreground)", fontFamily: "var(--font-mono)" }}
                       labelStyle={{ fontFamily: "var(--font-sans)", fontWeight: 600, marginBottom: 8, color: "var(--color-muted-foreground)" }}
                     />
