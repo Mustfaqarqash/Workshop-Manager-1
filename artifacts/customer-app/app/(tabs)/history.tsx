@@ -55,7 +55,8 @@ const STATUS_LABEL: Record<string, string> = {
 function WorkOrderCard({ item, colors }: { item: WorkOrder; colors: ReturnType<typeof useColors> }) {
   const statusColor = STATUS_COLOR[item.status] ?? colors.mutedForeground;
   const statusLabel = STATUS_LABEL[item.status] ?? item.status;
-  const cost = item.actualCost ?? item.estimatedCost;
+  const rawCost = item.actualCost ?? item.estimatedCost;
+  const cost = rawCost != null ? Number(rawCost) : null;
   const date = new Date(item.createdAt).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",

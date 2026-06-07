@@ -190,7 +190,7 @@ export default function WorkOrderDetailScreen() {
           </View>
           {wo.estimatedCost != null ? (
             <Text style={[styles.approvalCost, { color: colors.foreground }]}>
-              Estimated cost: JOD {wo.estimatedCost.toFixed(3)}
+              Estimated cost: JOD {Number(wo.estimatedCost).toFixed(3)}
             </Text>
           ) : null}
           <Text style={[styles.approvalNote, { color: colors.mutedForeground }]}>
@@ -246,10 +246,10 @@ export default function WorkOrderDetailScreen() {
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.cardTitle, { color: colors.mutedForeground }]}>COST</Text>
           {wo.estimatedCost != null ? (
-            <Row label="Estimated" value={`JOD ${wo.estimatedCost.toFixed(3)}`} colors={colors} />
+            <Row label="Estimated" value={`JOD ${Number(wo.estimatedCost).toFixed(3)}`} colors={colors} />
           ) : null}
           {wo.actualCost != null ? (
-            <Row label="Actual" value={`JOD ${wo.actualCost.toFixed(3)}`} colors={colors} />
+            <Row label="Actual" value={`JOD ${Number(wo.actualCost).toFixed(3)}`} colors={colors} />
           ) : null}
           {wo.paymentStatus ? (
             <Row label="Payment" value={wo.paymentStatus.replace("_", " ").toUpperCase()} colors={colors} />
