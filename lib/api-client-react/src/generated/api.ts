@@ -24,8 +24,10 @@ import type {
   AuthResponse,
   Customer,
   CustomerInput,
+  CustomerLookupResult,
   CustomerSummary,
   CustomerUpdate,
+  CustomerVehicleByPlateParams,
   DashboardStats,
   FaultTypeCount,
   FinancialReport,
@@ -1202,6 +1204,244 @@ export function useGetVehicleServiceHistory<TData = Awaited<ReturnType<typeof ge
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetVehicleServiceHistoryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCustomerVehicleByPlateUrl = (params: CustomerVehicleByPlateParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/customer/vehicle-by-plate?${stringifiedParams}` : `/api/customer/vehicle-by-plate`
+}
+
+/**
+ * @summary Look up vehicle by plate number — customer portal, no auth required
+ */
+export const customerVehicleByPlate = async (params: CustomerVehicleByPlateParams, options?: RequestInit): Promise<CustomerLookupResult> => {
+
+  return customFetch<CustomerLookupResult>(getCustomerVehicleByPlateUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCustomerVehicleByPlateQueryKey = (params?: CustomerVehicleByPlateParams,) => {
+    return [
+    `/api/customer/vehicle-by-plate`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCustomerVehicleByPlateQueryOptions = <TData = Awaited<ReturnType<typeof customerVehicleByPlate>>, TError = ErrorType<void>>(params: CustomerVehicleByPlateParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof customerVehicleByPlate>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCustomerVehicleByPlateQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof customerVehicleByPlate>>> = ({ signal }) => customerVehicleByPlate(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof customerVehicleByPlate>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type CustomerVehicleByPlateQueryResult = NonNullable<Awaited<ReturnType<typeof customerVehicleByPlate>>>
+export type CustomerVehicleByPlateQueryError = ErrorType<void>
+
+
+/**
+ * @summary Look up vehicle by plate number — customer portal, no auth required
+ */
+
+export function useCustomerVehicleByPlate<TData = Awaited<ReturnType<typeof customerVehicleByPlate>>, TError = ErrorType<void>>(
+ params: CustomerVehicleByPlateParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof customerVehicleByPlate>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getCustomerVehicleByPlateQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCustomerOilHistoryUrl = (vehicleId: number,) => {
+
+
+
+
+  return `/api/customer/oil-history/${vehicleId}`
+}
+
+/**
+ * @summary All oil changes for a vehicle — customer portal, no auth required
+ */
+export const customerOilHistory = async (vehicleId: number, options?: RequestInit): Promise<OilChange[]> => {
+
+  return customFetch<OilChange[]>(getCustomerOilHistoryUrl(vehicleId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCustomerOilHistoryQueryKey = (vehicleId: number,) => {
+    return [
+    `/api/customer/oil-history/${vehicleId}`
+    ] as const;
+    }
+
+
+export const getCustomerOilHistoryQueryOptions = <TData = Awaited<ReturnType<typeof customerOilHistory>>, TError = ErrorType<unknown>>(vehicleId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof customerOilHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCustomerOilHistoryQueryKey(vehicleId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof customerOilHistory>>> = ({ signal }) => customerOilHistory(vehicleId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(vehicleId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof customerOilHistory>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type CustomerOilHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof customerOilHistory>>>
+export type CustomerOilHistoryQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary All oil changes for a vehicle — customer portal, no auth required
+ */
+
+export function useCustomerOilHistory<TData = Awaited<ReturnType<typeof customerOilHistory>>, TError = ErrorType<unknown>>(
+ vehicleId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof customerOilHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getCustomerOilHistoryQueryOptions(vehicleId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCustomerServiceHistoryUrl = (vehicleId: number,) => {
+
+
+
+
+  return `/api/customer/service-history/${vehicleId}`
+}
+
+/**
+ * @summary Work orders for a vehicle — customer portal, no auth required
+ */
+export const customerServiceHistory = async (vehicleId: number, options?: RequestInit): Promise<WorkOrder[]> => {
+
+  return customFetch<WorkOrder[]>(getCustomerServiceHistoryUrl(vehicleId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCustomerServiceHistoryQueryKey = (vehicleId: number,) => {
+    return [
+    `/api/customer/service-history/${vehicleId}`
+    ] as const;
+    }
+
+
+export const getCustomerServiceHistoryQueryOptions = <TData = Awaited<ReturnType<typeof customerServiceHistory>>, TError = ErrorType<unknown>>(vehicleId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof customerServiceHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCustomerServiceHistoryQueryKey(vehicleId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof customerServiceHistory>>> = ({ signal }) => customerServiceHistory(vehicleId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(vehicleId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof customerServiceHistory>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type CustomerServiceHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof customerServiceHistory>>>
+export type CustomerServiceHistoryQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Work orders for a vehicle — customer portal, no auth required
+ */
+
+export function useCustomerServiceHistory<TData = Awaited<ReturnType<typeof customerServiceHistory>>, TError = ErrorType<unknown>>(
+ vehicleId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof customerServiceHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getCustomerServiceHistoryQueryOptions(vehicleId,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

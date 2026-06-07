@@ -12,11 +12,13 @@ import paymentsRouter from "./payments";
 import notificationsRouter from "./notifications";
 import salariesRouter from "./salaries";
 import dashboardRouter from "./dashboard";
+import customerPortalRouter from "./customer";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(authRouter);
+router.use(customerPortalRouter);
 router.use(customersRouter);
 router.use(vehiclesRouter);
 router.use(workOrdersRouter);

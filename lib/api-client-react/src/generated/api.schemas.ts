@@ -202,6 +202,44 @@ export interface Vehicle {
   createdAt: string;
 }
 
+export type OilChangeStatus = typeof OilChangeStatus[keyof typeof OilChangeStatus];
+
+
+export const OilChangeStatus = {
+  ok: 'ok',
+  warning: 'warning',
+  overdue: 'overdue',
+} as const;
+
+export interface OilChange {
+  id: number;
+  vehicleId: number;
+  /** @nullable */
+  workOrderId?: number | null;
+  mileageAtChange: number;
+  /** @nullable */
+  oilType?: string | null;
+  /** @nullable */
+  oilSpec?: string | null;
+  changeDate: string;
+  nextChangeMileage: number;
+  /** @nullable */
+  nextChangeDate?: string | null;
+  /** @nullable */
+  currentMileage?: number | null;
+  /** @nullable */
+  kmSinceChange?: number | null;
+  /** @nullable */
+  kmRemaining?: number | null;
+  status?: OilChangeStatus;
+}
+
+export interface CustomerLookupResult {
+  vehicle: Vehicle;
+  customer: Customer;
+  latestOilChange?: OilChange | null;
+}
+
 export type VehicleInputType = typeof VehicleInputType[keyof typeof VehicleInputType];
 
 
@@ -625,38 +663,6 @@ export interface InspectionUpdate {
   photos?: string[];
 }
 
-export type OilChangeStatus = typeof OilChangeStatus[keyof typeof OilChangeStatus];
-
-
-export const OilChangeStatus = {
-  ok: 'ok',
-  warning: 'warning',
-  overdue: 'overdue',
-} as const;
-
-export interface OilChange {
-  id: number;
-  vehicleId: number;
-  /** @nullable */
-  workOrderId?: number | null;
-  mileageAtChange: number;
-  /** @nullable */
-  oilType?: string | null;
-  /** @nullable */
-  oilSpec?: string | null;
-  changeDate: string;
-  nextChangeMileage: number;
-  /** @nullable */
-  nextChangeDate?: string | null;
-  /** @nullable */
-  currentMileage?: number | null;
-  /** @nullable */
-  kmSinceChange?: number | null;
-  /** @nullable */
-  kmRemaining?: number | null;
-  status?: OilChangeStatus;
-}
-
 export interface OilChangeInput {
   vehicleId: number;
   workOrderId?: number;
@@ -818,6 +824,10 @@ customerId?: number;
 type?: string;
 limit?: number;
 offset?: number;
+};
+
+export type CustomerVehicleByPlateParams = {
+plate: string;
 };
 
 export type ListWorkOrdersParams = {

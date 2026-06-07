@@ -452,6 +452,198 @@ export const GetVehicleServiceHistoryResponse = zod.array(GetVehicleServiceHisto
 
 
 /**
+ * @summary Look up vehicle by plate number — customer portal, no auth required
+ */
+export const CustomerVehicleByPlateQueryParams = zod.object({
+  "plate": zod.coerce.string()
+})
+
+export const CustomerVehicleByPlateResponse = zod.object({
+  "vehicle": zod.object({
+  "id": zod.number(),
+  "vehicleId": zod.string(),
+  "customerId": zod.number(),
+  "customer": zod.object({
+  "id": zod.number(),
+  "customerId": zod.string(),
+  "fullName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "customerType": zod.enum(['individual', 'company']).optional(),
+  "companyName": zod.string().nullish(),
+  "taxNumber": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.string()
+}).optional(),
+  "type": zod.enum(['vito', 'sprinter', 'atego']),
+  "subModel": zod.string().nullish(),
+  "year": zod.number(),
+  "plate": zod.string(),
+  "vin": zod.string().nullish(),
+  "engineNumber": zod.string().nullish(),
+  "color": zod.string().nullish(),
+  "currentMileage": zod.number().nullish(),
+  "gearboxType": zod.enum(['manual', 'automatic']),
+  "notes": zod.string().nullish(),
+  "lastServiceDate": zod.string().nullish(),
+  "createdAt": zod.string()
+}),
+  "customer": zod.object({
+  "id": zod.number(),
+  "customerId": zod.string(),
+  "fullName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "customerType": zod.enum(['individual', 'company']).optional(),
+  "companyName": zod.string().nullish(),
+  "taxNumber": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.string()
+}),
+  "latestOilChange": zod.union([zod.object({
+  "id": zod.number(),
+  "vehicleId": zod.number(),
+  "workOrderId": zod.number().nullish(),
+  "mileageAtChange": zod.number(),
+  "oilType": zod.string().nullish(),
+  "oilSpec": zod.string().nullish(),
+  "changeDate": zod.string(),
+  "nextChangeMileage": zod.number(),
+  "nextChangeDate": zod.string().nullish(),
+  "currentMileage": zod.number().nullish(),
+  "kmSinceChange": zod.number().nullish(),
+  "kmRemaining": zod.number().nullish(),
+  "status": zod.enum(['ok', 'warning', 'overdue']).optional()
+}),zod.null()]).optional()
+})
+
+
+/**
+ * @summary All oil changes for a vehicle — customer portal, no auth required
+ */
+export const CustomerOilHistoryParams = zod.object({
+  "vehicleId": zod.coerce.number()
+})
+
+export const CustomerOilHistoryResponseItem = zod.object({
+  "id": zod.number(),
+  "vehicleId": zod.number(),
+  "workOrderId": zod.number().nullish(),
+  "mileageAtChange": zod.number(),
+  "oilType": zod.string().nullish(),
+  "oilSpec": zod.string().nullish(),
+  "changeDate": zod.string(),
+  "nextChangeMileage": zod.number(),
+  "nextChangeDate": zod.string().nullish(),
+  "currentMileage": zod.number().nullish(),
+  "kmSinceChange": zod.number().nullish(),
+  "kmRemaining": zod.number().nullish(),
+  "status": zod.enum(['ok', 'warning', 'overdue']).optional()
+})
+export const CustomerOilHistoryResponse = zod.array(CustomerOilHistoryResponseItem)
+
+
+/**
+ * @summary Work orders for a vehicle — customer portal, no auth required
+ */
+export const CustomerServiceHistoryParams = zod.object({
+  "vehicleId": zod.coerce.number()
+})
+
+export const CustomerServiceHistoryResponseItem = zod.object({
+  "id": zod.number(),
+  "orderNumber": zod.string(),
+  "vehicleId": zod.number(),
+  "customerId": zod.number(),
+  "vehicle": zod.object({
+  "id": zod.number(),
+  "vehicleId": zod.string(),
+  "customerId": zod.number(),
+  "customer": zod.object({
+  "id": zod.number(),
+  "customerId": zod.string(),
+  "fullName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "customerType": zod.enum(['individual', 'company']).optional(),
+  "companyName": zod.string().nullish(),
+  "taxNumber": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.string()
+}).optional(),
+  "type": zod.enum(['vito', 'sprinter', 'atego']),
+  "subModel": zod.string().nullish(),
+  "year": zod.number(),
+  "plate": zod.string(),
+  "vin": zod.string().nullish(),
+  "engineNumber": zod.string().nullish(),
+  "color": zod.string().nullish(),
+  "currentMileage": zod.number().nullish(),
+  "gearboxType": zod.enum(['manual', 'automatic']),
+  "notes": zod.string().nullish(),
+  "lastServiceDate": zod.string().nullish(),
+  "createdAt": zod.string()
+}).optional(),
+  "customer": zod.object({
+  "id": zod.number(),
+  "customerId": zod.string(),
+  "fullName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "customerType": zod.enum(['individual', 'company']).optional(),
+  "companyName": zod.string().nullish(),
+  "taxNumber": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.string()
+}).optional(),
+  "mechanicIds": zod.array(zod.number()).optional(),
+  "mechanics": zod.array(zod.object({
+  "id": zod.number(),
+  "fullName": zod.string(),
+  "phone": zod.string(),
+  "email": zod.string().nullish(),
+  "role": zod.enum(['admin', 'mechanic', 'receptionist']),
+  "specialization": zod.union([zod.literal('engine'),zod.literal('electrical'),zod.literal('ecu_programming'),zod.literal('transmission'),zod.literal('general'),zod.literal(null)]).nullish(),
+  "availability": zod.enum(['available', 'busy', 'on_leave']),
+  "photoUrl": zod.string().nullish(),
+  "baseSalary": zod.number().nullish(),
+  "commissionPercent": zod.number().nullish(),
+  "hireDate": zod.string().nullish(),
+  "activeOrderCount": zod.number().optional(),
+  "createdAt": zod.string()
+})).optional(),
+  "serviceTypes": zod.array(zod.string()).optional(),
+  "customerComplaint": zod.string().nullish(),
+  "receptionNotes": zod.string().nullish(),
+  "priority": zod.enum(['normal', 'urgent', 'vip']),
+  "status": zod.enum(['new', 'under_inspection', 'awaiting_approval', 'in_repair', 'ready_for_testing', 'ready_for_delivery', 'delivered', 'cancelled']),
+  "estimatedCost": zod.number().nullish(),
+  "actualCost": zod.number().nullish(),
+  "laborCost": zod.number().nullish(),
+  "partsCost": zod.number().nullish(),
+  "customerApprovalStatus": zod.union([zod.literal('pending'),zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullish(),
+  "customerApprovalDate": zod.string().nullish(),
+  "paymentMethod": zod.union([zod.literal('cash'),zod.literal('card'),zod.literal('bank_transfer'),zod.literal('credit'),zod.literal(null)]).nullish(),
+  "paymentStatus": zod.union([zod.literal('pending'),zod.literal('paid'),zod.literal('partial'),zod.literal(null)]).nullish(),
+  "estimatedDelivery": zod.string().nullish(),
+  "actualDelivery": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "rating": zod.number().nullish(),
+  "createdAt": zod.string(),
+  "deliveredAt": zod.string().nullish()
+})
+export const CustomerServiceHistoryResponse = zod.array(CustomerServiceHistoryResponseItem)
+
+
+/**
  * @summary List/search work orders
  */
 export const listWorkOrdersQueryLimitDefault = 50;

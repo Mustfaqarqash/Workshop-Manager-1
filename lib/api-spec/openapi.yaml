@@ -334,6 +334,70 @@ paths:
                 items:
                   $ref: "#/components/schemas/WorkOrder"
 
+  # CUSTOMER PORTAL (no-auth, plate-based)
+  /customer/vehicle-by-plate:
+    get:
+      operationId: customerVehicleByPlate
+      tags: [customers]
+      summary: Look up vehicle by plate number — customer portal, no auth required
+      parameters:
+        - name: plate
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Vehicle, customer and latest oil change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerLookupResult"
+        "404":
+          description: Vehicle not found
+
+  /customer/oil-history/{vehicleId}:
+    get:
+      operationId: customerOilHistory
+      tags: [oilChanges]
+      summary: All oil changes for a vehicle — customer portal, no auth required
+      parameters:
+        - name: vehicleId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Oil change history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OilChange"
+
+  /customer/service-history/{vehicleId}:
+    get:
+      operationId: customerServiceHistory
+      tags: [workOrders]
+      summary: Work orders for a vehicle — customer portal, no auth required
+      parameters:
+        - name: vehicleId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Service history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkOrder"
+
   # WORK ORDERS
   /work-orders:
     get:
@@ -1365,6 +1429,19 @@ components:
           type: number
         lastVisit:
           type: ["string", "null"]
+
+    CustomerLookupResult:
+      type: object
+      required: [vehicle, customer]
+      properties:
+        vehicle:
+          $ref: "#/components/schemas/Vehicle"
+        customer:
+          $ref: "#/components/schemas/Customer"
+        latestOilChange:
+          oneOf:
+            - $ref: "#/components/schemas/OilChange"
+            - type: "null"
 
     # VEHICLE
     Vehicle:
