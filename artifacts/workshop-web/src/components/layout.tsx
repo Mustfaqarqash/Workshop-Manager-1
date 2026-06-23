@@ -10,7 +10,8 @@ import {
   PackageSearch, 
   BarChart3, 
   LogOut,
-  Menu
+  Menu,
+  Droplets
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
@@ -47,6 +48,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { name: t("nav:inventory"), href: "/admin/inventory", icon: PackageSearch },
     { name: t("nav:staff"), href: "/admin/staff", icon: Users },
     { name: t("nav:reports"), href: "/admin/reports", icon: BarChart3 },
+    { name: t("nav:oilChanges"), href: "/admin/oil-changes", icon: Droplets },
   ];
 
   const mechanicNav = [

@@ -8,4 +8,5 @@ export default {
   staff: "الموظفون",
   reports: "التقارير",
   myDashboard: "لوحتي",
+  oilChanges: "تغييرات الزيت",
 };

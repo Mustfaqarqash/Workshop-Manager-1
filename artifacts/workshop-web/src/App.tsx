@@ -26,6 +26,7 @@ import Inventory from "@/pages/admin/inventory";
 import Reports from "@/pages/admin/reports";
 import Intake from "@/pages/admin/intake";
 import TaskDetail from "@/pages/mechanic/task-detail";
+import OilChanges from "@/pages/admin/oil-changes";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -156,6 +157,9 @@ function Router() {
       </Route>
       <Route path="/admin/reports">
         <ProtectedRoute component={Reports} allowedRoles={['admin', 'receptionist']} />
+      </Route>
+      <Route path="/admin/oil-changes">
+        <ProtectedRoute component={OilChanges} allowedRoles={['admin', 'receptionist', 'mechanic']} />
       </Route>
 
       {/* Mechanic Routes */}

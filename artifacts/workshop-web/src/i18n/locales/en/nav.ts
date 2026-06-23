@@ -8,4 +8,5 @@ export default {
   staff: "Staff",
   reports: "Reports",
   myDashboard: "My Dashboard",
+  oilChanges: "Oil Changes",
 };

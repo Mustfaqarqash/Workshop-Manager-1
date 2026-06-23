@@ -28,6 +28,8 @@ import enReports from "./locales/en/reports";
 import arReports from "./locales/ar/reports";
 import enMechanic from "./locales/en/mechanic";
 import arMechanic from "./locales/ar/mechanic";
+import enOilChanges from "./locales/en/oilChanges";
+import arOilChanges from "./locales/ar/oilChanges";
 
 export const RTL_LANGUAGES = ["ar"];
 export const SUPPORTED_LANGUAGES = ["en", "ar"] as const;
@@ -48,6 +50,7 @@ export const resources = {
     invoice: enInvoice,
     reports: enReports,
     mechanic: enMechanic,
+    oilChanges: enOilChanges,
   },
   ar: {
     common: arCommon,
@@ -63,6 +66,7 @@ export const resources = {
     invoice: arInvoice,
     reports: arReports,
     mechanic: arMechanic,
+    oilChanges: arOilChanges,
   },
 } as const;
 
