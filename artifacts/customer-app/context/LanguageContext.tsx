@@ -17,32 +17,27 @@ const LanguageContext = createContext<LanguageContextType | null>(null);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
-  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((stored) => {
-        const resolved = (stored === "ar" ? "ar" : "en") as Lang;
-        setLangState(resolved);
-        applyRTL(resolved === "ar");
-      })
-      .finally(() => setReady(true));
+    AsyncStorage.getItem(STORAGE_KEY).then((stored) => {
+      if (stored === "ar" || stored === "en") {
+        setLangState(stored as Lang);
+        applyRTL(stored === "ar");
+      }
+    });
   }, []);
 
   const setLang = useCallback(async (next: Lang) => {
     await AsyncStorage.setItem(STORAGE_KEY, next);
+    applyRTL(next === "ar");
     setLangState(next);
-    const isAr = next === "ar";
-    applyRTL(isAr);
-    if (Platform.OS === "web") {
+    if (Platform.OS === "web" && typeof window !== "undefined") {
       window.location.reload();
     }
   }, []);
 
   const isRTL = lang === "ar";
   const t = translations[lang];
-
-  if (!ready) return null;
 
   return (
     <LanguageContext.Provider value={{ lang, isRTL, t, setLang }}>
@@ -56,7 +51,7 @@ function applyRTL(rtl: boolean) {
     I18nManager.allowRTL(rtl);
     I18nManager.forceRTL(rtl);
   } catch {
-    // ignore on web
+    // safe on web
   }
 }
 

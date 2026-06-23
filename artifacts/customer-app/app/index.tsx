@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { Redirect, router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -16,20 +16,20 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCustomer } from "@/context/CustomerContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useColors } from "@/hooks/useColors";
 
 export default function SignInScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { t, isRTL } = useLanguage();
   const { session, isLoading, signIn } = useCustomer();
   const [plate, setPlate] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const shakeAnim = useRef(new Animated.Value(0)).current;
 
-  if (!isLoading && session) {
-    return <Redirect href="/(tabs)" />;
-  }
+  if (!isLoading && session) return <Redirect href="/(tabs)" />;
 
   const shake = () => {
     Animated.sequence([
@@ -44,7 +44,7 @@ export default function SignInScreen() {
   const handleLookup = async () => {
     const trimmed = plate.trim().toUpperCase();
     if (!trimmed) {
-      setError("Please enter your plate number.");
+      setError(t.signIn.errorEmpty);
       shake();
       return;
     }
@@ -54,9 +54,8 @@ export default function SignInScreen() {
       await signIn(trimmed);
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.replace("/(tabs)");
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "Vehicle not found.";
-      setError(msg);
+    } catch {
+      setError(t.signIn.errorNotFound);
       shake();
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
@@ -81,27 +80,27 @@ export default function SignInScreen() {
         style={[
           styles.container,
           {
-            paddingTop: insets.top + (Platform.OS === "web" ? 67 : 60),
+            paddingTop: insets.top + (Platform.OS === "web" ? 40 : 60),
             paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 40),
           },
         ]}
       >
-        {/* Icon */}
+        {/* Brand icon */}
         <View style={[styles.iconRing, { borderColor: colors.primary + "40", backgroundColor: colors.primary + "15" }]}>
           <Feather name="tool" size={36} color={colors.primary} />
         </View>
 
-        {/* Titles */}
+        {/* Title block */}
         <View style={styles.titleBlock}>
-          <Text style={[styles.appName, { color: colors.foreground }]}>WorkshopOS</Text>
-          <Text style={[styles.tagline, { color: colors.mutedForeground }]}>
-            Mercedes-Benz Service Center
-          </Text>
+          <Text style={[styles.appName, { color: colors.foreground }]}>{t.appName}</Text>
+          <Text style={[styles.tagline, { color: colors.mutedForeground }]}>{t.appTagline}</Text>
         </View>
 
         {/* Input area */}
         <View style={styles.inputSection}>
-          <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>PLATE NUMBER</Text>
+          <Text style={[styles.inputLabel, { color: colors.mutedForeground, textAlign: isRTL ? "right" : "left" }]}>
+            {t.signIn.plateLabel}
+          </Text>
           <Animated.View style={{ transform: [{ translateX: shakeAnim }] }}>
             <TextInput
               style={[
@@ -112,11 +111,11 @@ export default function SignInScreen() {
                   color: colors.foreground,
                 },
               ]}
-              placeholder="e.g. ABC 1234"
+              placeholder={t.signIn.platePlaceholder}
               placeholderTextColor={colors.mutedForeground}
               value={plate}
-              onChangeText={(t) => {
-                setPlate(t.toUpperCase());
+              onChangeText={(v) => {
+                setPlate(v.toUpperCase());
                 if (error) setError(null);
               }}
               autoCapitalize="characters"
@@ -127,20 +126,17 @@ export default function SignInScreen() {
             />
           </Animated.View>
 
-          {error && (
-            <View style={styles.errorRow}>
+          {error ? (
+            <View style={[styles.errorRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
               <Feather name="alert-circle" size={14} color={colors.destructive} />
               <Text style={[styles.errorText, { color: colors.destructive }]}>{error}</Text>
             </View>
-          )}
+          ) : null}
 
           <TouchableOpacity
             style={[
               styles.button,
-              {
-                backgroundColor: plate.trim() ? colors.primary : colors.muted,
-                opacity: loading ? 0.7 : 1,
-              },
+              { backgroundColor: plate.trim() ? colors.primary : colors.muted, opacity: loading ? 0.7 : 1 },
             ]}
             onPress={handleLookup}
             disabled={loading || !plate.trim()}
@@ -150,16 +146,16 @@ export default function SignInScreen() {
               <ActivityIndicator color="#fff" size="small" />
             ) : (
               <>
-                <Text style={styles.buttonText}>Find My Vehicle</Text>
-                <Feather name="arrow-right" size={18} color="#fff" />
+                {isRTL ? <Feather name="arrow-left" size={18} color="#fff" /> : null}
+                <Text style={styles.buttonText}>{t.signIn.button}</Text>
+                {!isRTL ? <Feather name="arrow-right" size={18} color="#fff" /> : null}
               </>
             )}
           </TouchableOpacity>
         </View>
 
-        {/* Footer note */}
         <Text style={[styles.footerNote, { color: colors.mutedForeground }]}>
-          Enter the plate number exactly as registered
+          {t.signIn.footer}
         </Text>
       </View>
     </KeyboardAvoidingView>
@@ -182,12 +178,7 @@ const styles = StyleSheet.create({
   appName: { fontSize: 30, fontFamily: "Inter_700Bold", letterSpacing: -0.5 },
   tagline: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
   inputSection: { width: "100%", gap: 10 },
-  inputLabel: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-    letterSpacing: 1.2,
-    marginBottom: 2,
-  },
+  inputLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 1.2, marginBottom: 2 },
   plateInput: {
     height: 58,
     borderRadius: 10,
@@ -198,7 +189,7 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
     textAlign: "center",
   },
-  errorRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  errorRow: { alignItems: "center", gap: 6 },
   errorText: { fontSize: 13, fontFamily: "Inter_400Regular" },
   button: {
     height: 54,

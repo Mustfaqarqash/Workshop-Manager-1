@@ -1,5 +1,9 @@
 import { Feather } from "@expo/vector-icons";
-import { useGetWorkOrder, useCustomerApproveWorkOrder } from "@workspace/api-client-react";
+import {
+  useGetWorkOrder,
+  useCustomerApproveWorkOrder,
+  useListWorkOrderParts,
+} from "@workspace/api-client-react";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -14,6 +18,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useLanguage } from "@/context/LanguageContext";
 import { useColors } from "@/hooks/useColors";
 
 const STATUS_COLOR: Record<string, string> = {
@@ -27,17 +32,6 @@ const STATUS_COLOR: Record<string, string> = {
   cancelled: "#ef4444",
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  new: "New",
-  under_inspection: "Under Inspection",
-  awaiting_approval: "Awaiting Your Approval",
-  in_repair: "In Repair",
-  ready_for_testing: "Testing",
-  ready_for_delivery: "Ready for Pickup",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
-
 const STATUS_ORDER = [
   "new",
   "under_inspection",
@@ -48,24 +42,50 @@ const STATUS_ORDER = [
   "delivered",
 ];
 
-function Row({ label, value, colors }: { label: string; value: string; colors: ReturnType<typeof useColors> }) {
+function Row({
+  label,
+  value,
+  colors,
+  isRTL,
+}: {
+  label: string;
+  value: string;
+  colors: ReturnType<typeof useColors>;
+  isRTL: boolean;
+}) {
   return (
-    <View style={styles.row}>
-      <Text style={[styles.rowLabel, { color: colors.mutedForeground }]}>{label}</Text>
-      <Text style={[styles.rowValue, { color: colors.foreground }]}>{value}</Text>
+    <View style={[styles.row, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+      <Text style={[styles.rowLabel, { color: colors.mutedForeground, textAlign: isRTL ? "right" : "left" }]}>
+        {label}
+      </Text>
+      <Text style={[styles.rowValue, { color: colors.foreground, textAlign: isRTL ? "left" : "right" }]}>
+        {value}
+      </Text>
     </View>
   );
 }
 
+type PartItem = {
+  id: number;
+  partId: number;
+  quantity: number;
+  unitPrice: number | string;
+  part?: { id: number; name: string; partNumber: string } | null;
+};
+
 export default function WorkOrderDetailScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { t, isRTL, lang } = useLanguage();
   const { id } = useLocalSearchParams<{ id: string }>();
   const workOrderId = parseInt(id ?? "0", 10);
   const [approving, setApproving] = useState(false);
 
   const { data: wo, isLoading, refetch } = useGetWorkOrder(workOrderId);
+  const { data: partsData } = useListWorkOrderParts(workOrderId);
   const { mutateAsync: approve } = useCustomerApproveWorkOrder();
+
+  const locale = lang === "ar" ? "ar-EG" : "en-GB";
 
   if (isLoading) {
     return (
@@ -79,32 +99,31 @@ export default function WorkOrderDetailScreen() {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <Feather name="alert-circle" size={32} color={colors.mutedForeground} />
-        <Text style={[styles.errorText, { color: colors.mutedForeground }]}>Record not found</Text>
+        <Text style={[styles.errorText, { color: colors.mutedForeground }]}>{t.workOrder.notFound}</Text>
         <TouchableOpacity onPress={() => router.back()}>
-          <Text style={[styles.backLink, { color: colors.primary }]}>Go back</Text>
+          <Text style={[styles.backLink, { color: colors.primary }]}>{t.workOrder.goBack}</Text>
         </TouchableOpacity>
       </View>
     );
   }
 
   const statusColor = STATUS_COLOR[wo.status] ?? colors.mutedForeground;
-  const statusLabel = STATUS_LABEL[wo.status] ?? wo.status;
+  const statusLabel = t.status[wo.status] ?? wo.status;
   const statusIdx = STATUS_ORDER.indexOf(wo.status);
   const services = (wo.serviceTypes ?? []).map((s: string) => s.replace(/_/g, " ")).join(", ");
   const needsApproval = wo.status === "awaiting_approval" && wo.customerApprovalStatus === "pending";
 
-  const handleApprove = async (approved: boolean) => {
+  const parts = (partsData ?? []) as PartItem[];
+
+  const handleApprove = (approved: boolean) => {
     if (approving) return;
-    const action = approved ? "approve" : "reject";
     Alert.alert(
-      approved ? "Approve Work?" : "Reject Work?",
-      approved
-        ? "Confirm that you approve the estimated cost and authorize repair work to begin."
-        : "Confirm that you reject this work order. The vehicle will not be repaired.",
+      approved ? t.workOrder.approveTitle : t.workOrder.rejectTitle,
+      approved ? t.workOrder.approveMsg : t.workOrder.rejectMsg,
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t.workOrder.cancel, style: "cancel" },
         {
-          text: approved ? "Approve" : "Reject",
+          text: approved ? t.workOrder.approve : t.workOrder.reject,
           style: approved ? "default" : "destructive",
           onPress: async () => {
             setApproving(true);
@@ -115,7 +134,7 @@ export default function WorkOrderDetailScreen() {
               });
               await refetch();
             } catch {
-              Alert.alert("Error", `Failed to ${action} the work order. Please try again.`);
+              Alert.alert(t.common.error, approved ? t.workOrder.errorApprove : t.workOrder.errorReject);
             } finally {
               setApproving(false);
             }
@@ -131,21 +150,28 @@ export default function WorkOrderDetailScreen() {
       contentContainerStyle={[
         styles.container,
         {
-          paddingTop: Platform.OS === "web" ? 67 : 16,
+          paddingTop: 16,
           paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 32),
         },
       ]}
       showsVerticalScrollIndicator={false}
     >
       {/* Status banner */}
-      <View style={[styles.statusBanner, { backgroundColor: statusColor + "18", borderColor: statusColor + "40" }]}>
+      <View
+        style={[
+          styles.statusBanner,
+          { backgroundColor: statusColor + "18", borderColor: statusColor + "40", flexDirection: isRTL ? "row-reverse" : "row" },
+        ]}
+      >
         <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
         <Text style={[styles.statusText, { color: statusColor }]}>{statusLabel}</Text>
       </View>
 
       {/* Progress timeline */}
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={[styles.cardTitle, { color: colors.mutedForeground }]}>PROGRESS</Text>
+        <Text style={[styles.cardTitle, { color: colors.mutedForeground, textAlign: isRTL ? "right" : "left" }]}>
+          {t.workOrder.progress}
+        </Text>
         <View style={styles.timeline}>
           {STATUS_ORDER.filter((s) => s !== "cancelled").map((step, i) => {
             const done = statusIdx >= i && wo.status !== "cancelled";
@@ -153,12 +179,15 @@ export default function WorkOrderDetailScreen() {
             const dotColor = done ? statusColor : colors.muted;
             const isLast = i === STATUS_ORDER.filter((s) => s !== "cancelled").length - 1;
             return (
-              <View key={step} style={styles.timelineStep}>
+              <View key={step} style={[styles.timelineStep, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
                 <View style={styles.timelineDotCol}>
-                  <View style={[styles.timelineDot, { backgroundColor: dotColor, borderColor: done ? dotColor : colors.border }]}>
-                    {done && !active ? (
-                      <Feather name="check" size={9} color="#fff" />
-                    ) : null}
+                  <View
+                    style={[
+                      styles.timelineDot,
+                      { backgroundColor: dotColor, borderColor: done ? dotColor : colors.border },
+                    ]}
+                  >
+                    {done && !active ? <Feather name="check" size={9} color="#fff" /> : null}
                   </View>
                   {!isLast ? (
                     <View style={[styles.timelineLine, { backgroundColor: statusIdx > i ? statusColor : colors.muted }]} />
@@ -171,7 +200,7 @@ export default function WorkOrderDetailScreen() {
                     active && { fontFamily: "Inter_600SemiBold" },
                   ]}
                 >
-                  {STATUS_LABEL[step] ?? step}
+                  {t.status[step] ?? step}
                 </Text>
               </View>
             );
@@ -181,28 +210,35 @@ export default function WorkOrderDetailScreen() {
 
       {/* Approval action */}
       {needsApproval ? (
-        <View style={[styles.card, styles.approvalCard, { backgroundColor: colors.card, borderColor: colors.warning + "60" }]}>
-          <View style={styles.approvalHeader}>
+        <View
+          style={[styles.card, styles.approvalCard, { backgroundColor: colors.card, borderColor: colors.warning + "60" }]}
+        >
+          <View style={[styles.approvalHeader, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
             <Feather name="alert-triangle" size={20} color={colors.warning} />
-            <Text style={[styles.cardTitle, { color: colors.warning, marginBottom: 0 }]}>
-              YOUR APPROVAL NEEDED
+            <Text style={[styles.cardTitle, { color: colors.warning, marginBottom: 0, textAlign: isRTL ? "right" : "left" }]}>
+              {t.workOrder.approvalNeeded}
             </Text>
           </View>
           {wo.estimatedCost != null ? (
-            <Text style={[styles.approvalCost, { color: colors.foreground }]}>
-              Estimated cost: JOD {Number(wo.estimatedCost).toFixed(3)}
-            </Text>
+            <View>
+              <Text style={[styles.approvalCostLabel, { color: colors.mutedForeground, textAlign: isRTL ? "right" : "left" }]}>
+                {t.workOrder.approvalCostLabel}
+              </Text>
+              <Text style={[styles.approvalCost, { color: colors.foreground }]}>
+                {t.common.currency} {Number(wo.estimatedCost).toFixed(3)}
+              </Text>
+            </View>
           ) : null}
-          <Text style={[styles.approvalNote, { color: colors.mutedForeground }]}>
-            Review the estimated cost and approve or reject the repair work.
+          <Text style={[styles.approvalNote, { color: colors.mutedForeground, textAlign: isRTL ? "right" : "left" }]}>
+            {t.workOrder.approvalNote}
           </Text>
-          <View style={styles.approvalBtns}>
+          <View style={[styles.approvalBtns, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
             <TouchableOpacity
               style={[styles.rejectBtn, { borderColor: colors.destructive }]}
               onPress={() => handleApprove(false)}
               disabled={approving}
             >
-              <Text style={[styles.rejectBtnText, { color: colors.destructive }]}>Reject</Text>
+              <Text style={[styles.rejectBtnText, { color: colors.destructive }]}>{t.workOrder.reject}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.approveBtn, { backgroundColor: colors.success }]}
@@ -212,7 +248,7 @@ export default function WorkOrderDetailScreen() {
               {approving ? (
                 <ActivityIndicator color="#fff" size="small" />
               ) : (
-                <Text style={styles.approveBtnText}>Approve</Text>
+                <Text style={styles.approveBtnText}>{t.workOrder.approve}</Text>
               )}
             </TouchableOpacity>
           </View>
@@ -221,38 +257,63 @@ export default function WorkOrderDetailScreen() {
 
       {/* Details */}
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={[styles.cardTitle, { color: colors.mutedForeground }]}>DETAILS</Text>
-        <Row label="Order" value={wo.orderNumber} colors={colors} />
+        <Text style={[styles.cardTitle, { color: colors.mutedForeground, textAlign: isRTL ? "right" : "left" }]}>
+          {t.workOrder.details}
+        </Text>
+        <Row label={t.workOrder.detailOrder} value={wo.orderNumber} colors={colors} isRTL={isRTL} />
         <Row
-          label="Date"
-          value={new Date(wo.createdAt).toLocaleDateString("en-GB", {
+          label={t.workOrder.detailDate}
+          value={new Date(wo.createdAt).toLocaleDateString(locale, {
             day: "numeric",
             month: "long",
             year: "numeric",
           })}
           colors={colors}
+          isRTL={isRTL}
         />
-        {services ? <Row label="Services" value={services} colors={colors} /> : null}
+        {services ? (
+          <Row label={t.workOrder.detailServices} value={services} colors={colors} isRTL={isRTL} />
+        ) : null}
         {wo.priority !== "normal" ? (
-          <Row label="Priority" value={wo.priority.toUpperCase()} colors={colors} />
+          <Row label={t.workOrder.detailPriority} value={wo.priority.toUpperCase()} colors={colors} isRTL={isRTL} />
         ) : null}
         {wo.customerComplaint ? (
-          <Row label="Complaint" value={wo.customerComplaint} colors={colors} />
+          <Row label={t.workOrder.detailComplaint} value={wo.customerComplaint} colors={colors} isRTL={isRTL} />
+        ) : null}
+        {wo.receptionNotes ? (
+          <Row label={t.workOrder.detailNotes} value={wo.receptionNotes} colors={colors} isRTL={isRTL} />
         ) : null}
       </View>
 
       {/* Cost */}
-      {(wo.estimatedCost != null || wo.actualCost != null) ? (
+      {wo.estimatedCost != null || wo.actualCost != null ? (
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.cardTitle, { color: colors.mutedForeground }]}>COST</Text>
+          <Text style={[styles.cardTitle, { color: colors.mutedForeground, textAlign: isRTL ? "right" : "left" }]}>
+            {t.workOrder.cost}
+          </Text>
           {wo.estimatedCost != null ? (
-            <Row label="Estimated" value={`JOD ${Number(wo.estimatedCost).toFixed(3)}`} colors={colors} />
+            <Row
+              label={t.workOrder.costEstimated}
+              value={`${t.common.currency} ${Number(wo.estimatedCost).toFixed(3)}`}
+              colors={colors}
+              isRTL={isRTL}
+            />
           ) : null}
           {wo.actualCost != null ? (
-            <Row label="Actual" value={`JOD ${Number(wo.actualCost).toFixed(3)}`} colors={colors} />
+            <Row
+              label={t.workOrder.costActual}
+              value={`${t.common.currency} ${Number(wo.actualCost).toFixed(3)}`}
+              colors={colors}
+              isRTL={isRTL}
+            />
           ) : null}
           {wo.paymentStatus ? (
-            <Row label="Payment" value={wo.paymentStatus.replace("_", " ").toUpperCase()} colors={colors} />
+            <Row
+              label={t.workOrder.costPayment}
+              value={wo.paymentStatus.replace("_", " ").toUpperCase()}
+              colors={colors}
+              isRTL={isRTL}
+            />
           ) : null}
         </View>
       ) : null}
@@ -260,29 +321,93 @@ export default function WorkOrderDetailScreen() {
       {/* Delivery */}
       {wo.estimatedDelivery || wo.deliveredAt ? (
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.cardTitle, { color: colors.mutedForeground }]}>DELIVERY</Text>
+          <Text style={[styles.cardTitle, { color: colors.mutedForeground, textAlign: isRTL ? "right" : "left" }]}>
+            {t.workOrder.delivery}
+          </Text>
           {wo.estimatedDelivery ? (
             <Row
-              label="Estimated"
-              value={new Date(wo.estimatedDelivery).toLocaleDateString("en-GB", {
+              label={t.workOrder.deliveryEstimated}
+              value={new Date(wo.estimatedDelivery).toLocaleDateString(locale, {
                 day: "numeric",
                 month: "long",
                 year: "numeric",
               })}
               colors={colors}
+              isRTL={isRTL}
             />
           ) : null}
           {wo.deliveredAt ? (
             <Row
-              label="Delivered"
-              value={new Date(wo.deliveredAt).toLocaleDateString("en-GB", {
+              label={t.workOrder.deliveryActual}
+              value={new Date(wo.deliveredAt).toLocaleDateString(locale, {
                 day: "numeric",
                 month: "long",
                 year: "numeric",
               })}
               colors={colors}
+              isRTL={isRTL}
             />
           ) : null}
+        </View>
+      ) : null}
+
+      {/* Parts used */}
+      {parts.length > 0 ? (
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.cardTitle, { color: colors.mutedForeground, textAlign: isRTL ? "right" : "left" }]}>
+            {t.workOrder.parts}
+          </Text>
+          {/* Header */}
+          <View
+            style={[
+              styles.partsHeaderRow,
+              { flexDirection: isRTL ? "row-reverse" : "row", borderBottomColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.partsHeaderCell, styles.partsColName, { color: colors.mutedForeground, textAlign: isRTL ? "right" : "left" }]}>
+              {t.workOrder.partName}
+            </Text>
+            <Text style={[styles.partsHeaderCell, { color: colors.mutedForeground, textAlign: "center" }]}>
+              {t.workOrder.partQty}
+            </Text>
+            <Text style={[styles.partsHeaderCell, { color: colors.mutedForeground, textAlign: isRTL ? "left" : "right" }]}>
+              {t.workOrder.partTotal}
+            </Text>
+          </View>
+          {parts.map((part, idx) => {
+            const qty = Number(part.quantity);
+            const unitP = Number(part.unitPrice);
+            const total = qty * unitP;
+            const isLast = idx === parts.length - 1;
+            return (
+              <View
+                key={part.id}
+                style={[
+                  styles.partRow,
+                  !isLast && { borderBottomWidth: 1, borderBottomColor: colors.border },
+                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                ]}
+              >
+                <View style={styles.partsColName}>
+                  <Text style={[styles.partName, { color: colors.foreground, textAlign: isRTL ? "right" : "left" }]} numberOfLines={2}>
+                    {part.part?.name ?? `Part #${part.partId}`}
+                  </Text>
+                  {part.part?.partNumber ? (
+                    <Text style={[styles.partNum, { color: colors.mutedForeground, textAlign: isRTL ? "right" : "left" }]}>
+                      {part.part.partNumber}
+                    </Text>
+                  ) : null}
+                  <Text style={[styles.partUnitHint, { color: colors.mutedForeground, textAlign: isRTL ? "right" : "left" }]}>
+                    {t.workOrder.partUnit}: {t.common.currency} {unitP.toFixed(3)}
+                  </Text>
+                </View>
+                <Text style={[styles.partQtyText, { color: colors.mutedForeground }]}>×{qty}</Text>
+                <Text style={[styles.partTotalText, { color: colors.foreground, textAlign: isRTL ? "left" : "right" }]}>
+                  {t.common.currency} {total.toFixed(3)}
+                </Text>
+              </View>
+            );
+          })}
         </View>
       ) : null}
     </ScrollView>
@@ -295,7 +420,6 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 15, fontFamily: "Inter_400Regular" },
   backLink: { fontSize: 14, fontFamily: "Inter_500Medium" },
   statusBanner: {
-    flexDirection: "row",
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 16,
@@ -311,12 +435,13 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     letterSpacing: 1,
     marginBottom: 10,
+    textTransform: "uppercase",
   },
-  row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 8, gap: 12 },
+  row: { justifyContent: "space-between", paddingVertical: 8, gap: 12 },
   rowLabel: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  rowValue: { fontSize: 13, fontFamily: "Inter_500Medium", textAlign: "right", flex: 1 },
+  rowValue: { fontSize: 13, fontFamily: "Inter_500Medium", flex: 1 },
   timeline: { gap: 0 },
-  timelineStep: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  timelineStep: { alignItems: "flex-start", gap: 12 },
   timelineDotCol: { alignItems: "center", width: 18 },
   timelineDot: {
     width: 18,
@@ -327,12 +452,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   timelineLine: { width: 2, height: 24 },
-  timelineLabel: { fontSize: 13, fontFamily: "Inter_400Regular", paddingTop: 1, paddingBottom: 20 },
+  timelineLabel: { fontSize: 13, fontFamily: "Inter_400Regular", paddingTop: 1, paddingBottom: 20, flex: 1 },
   approvalCard: { borderWidth: 1.5 },
-  approvalHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
-  approvalCost: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  approvalHeader: { alignItems: "center", gap: 8, marginBottom: 4 },
+  approvalCostLabel: { fontSize: 12, fontFamily: "Inter_400Regular", marginBottom: 2 },
+  approvalCost: { fontSize: 22, fontFamily: "Inter_700Bold" },
   approvalNote: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  approvalBtns: { flexDirection: "row", gap: 10, marginTop: 8 },
+  approvalBtns: { gap: 10, marginTop: 8 },
   rejectBtn: {
     flex: 1,
     height: 46,
@@ -350,4 +476,24 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   approveBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" },
+
+  // Parts
+  partsHeaderRow: {
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    marginBottom: 4,
+    alignItems: "center",
+  },
+  partsHeaderCell: { fontSize: 10, fontFamily: "Inter_600SemiBold", letterSpacing: 0.5 },
+  partsColName: { flex: 1 },
+  partRow: {
+    paddingVertical: 10,
+    alignItems: "flex-start",
+    gap: 8,
+  },
+  partName: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  partNum: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 1 },
+  partUnitHint: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 2 },
+  partQtyText: { fontSize: 13, fontFamily: "Inter_400Regular", width: 36, textAlign: "center" },
+  partTotalText: { fontSize: 13, fontFamily: "Inter_600SemiBold", minWidth: 90 },
 });

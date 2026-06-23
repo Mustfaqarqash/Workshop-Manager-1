@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCustomer } from "@/context/CustomerContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useColors } from "@/hooks/useColors";
 
 type WorkOrder = {
@@ -41,29 +42,29 @@ const STATUS_COLOR: Record<string, string> = {
   cancelled: "#ef4444",
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  new: "New",
-  under_inspection: "Under Inspection",
-  awaiting_approval: "Awaiting Approval",
-  in_repair: "In Repair",
-  ready_for_testing: "Testing",
-  ready_for_delivery: "Ready for Pickup",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
-
-function WorkOrderCard({ item, colors }: { item: WorkOrder; colors: ReturnType<typeof useColors> }) {
+function WorkOrderCard({
+  item,
+  colors,
+  isRTL,
+  t,
+  locale,
+}: {
+  item: WorkOrder;
+  colors: ReturnType<typeof useColors>;
+  isRTL: boolean;
+  t: ReturnType<typeof useLanguage>["t"];
+  locale: string;
+}) {
   const statusColor = STATUS_COLOR[item.status] ?? colors.mutedForeground;
-  const statusLabel = STATUS_LABEL[item.status] ?? item.status;
+  const statusLabel = t.status[item.status] ?? item.status;
   const rawCost = item.actualCost ?? item.estimatedCost;
   const cost = rawCost != null ? Number(rawCost) : null;
-  const date = new Date(item.createdAt).toLocaleDateString("en-GB", {
+  const date = new Date(item.createdAt).toLocaleDateString(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
   const services = item.serviceTypes.map((s) => s.replace(/_/g, " ")).join(", ");
-
   const needsAction =
     item.status === "awaiting_approval" && item.customerApprovalStatus === "pending";
 
@@ -73,13 +74,14 @@ function WorkOrderCard({ item, colors }: { item: WorkOrder; colors: ReturnType<t
       onPress={() => router.push(`/work-order/${item.id}`)}
       activeOpacity={0.8}
     >
-      {/* Top row */}
-      <View style={styles.cardTop}>
+      <View style={[styles.cardTop, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
         <Text style={[styles.orderNum, { color: colors.foreground }]}>{item.orderNumber}</Text>
-        <View style={styles.badgeRow}>
+        <View style={[styles.badgeRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
           {needsAction ? (
             <View style={[styles.actionPill, { backgroundColor: colors.destructive + "20" }]}>
-              <Text style={[styles.actionPillText, { color: colors.destructive }]}>Action needed</Text>
+              <Text style={[styles.actionPillText, { color: colors.destructive }]}>
+                {t.history.actionNeeded}
+              </Text>
             </View>
           ) : null}
           <View style={[styles.statusPill, { backgroundColor: statusColor + "20" }]}>
@@ -88,19 +90,20 @@ function WorkOrderCard({ item, colors }: { item: WorkOrder; colors: ReturnType<t
         </View>
       </View>
 
-      {/* Services */}
       {services ? (
-        <Text style={[styles.services, { color: colors.mutedForeground }]} numberOfLines={1}>
+        <Text
+          style={[styles.services, { color: colors.mutedForeground, textAlign: isRTL ? "right" : "left" }]}
+          numberOfLines={1}
+        >
           {services}
         </Text>
       ) : null}
 
-      {/* Bottom row */}
-      <View style={styles.cardBottom}>
+      <View style={[styles.cardBottom, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
         <Text style={[styles.date, { color: colors.mutedForeground }]}>{date}</Text>
         {cost != null ? (
           <Text style={[styles.cost, { color: colors.foreground }]}>
-            JOD {cost.toFixed(3)}
+            {t.common.currency} {cost.toFixed(3)}
           </Text>
         ) : null}
       </View>
@@ -111,11 +114,14 @@ function WorkOrderCard({ item, colors }: { item: WorkOrder; colors: ReturnType<t
 export default function HistoryScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { t, isRTL, lang } = useLanguage();
   const { session, isLoading: sessionLoading } = useCustomer();
   const [refreshing, setRefreshing] = useState(false);
 
   const vehicleId = session?.vehicle.id ?? 0;
   const { data, isLoading, refetch } = useCustomerServiceHistory(vehicleId);
+
+  const locale = lang === "ar" ? "ar-EG" : "en-GB";
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -133,28 +139,50 @@ export default function HistoryScreen() {
 
   if (!session) return <Redirect href="/" />;
 
-  const topPad = insets.top + (Platform.OS === "web" ? 67 : 20);
+  const topPad = insets.top + (Platform.OS === "web" ? 24 : 20);
   const bottomPad = insets.bottom + (Platform.OS === "web" ? 84 : 100);
+
+  let totalSpent = 0;
+  for (const wo of data ?? []) {
+    const cost = wo.actualCost ?? wo.estimatedCost;
+    if (cost != null) totalSpent += Number(cost);
+  }
+
+  const visitCount = (data ?? []).length;
 
   return (
     <FlatList<WorkOrder>
       style={{ backgroundColor: colors.background }}
-      contentContainerStyle={{
-        paddingTop: topPad,
-        paddingBottom: bottomPad,
-        paddingHorizontal: 20,
-        gap: 10,
-      }}
+      contentContainerStyle={{ paddingTop: topPad, paddingBottom: bottomPad, paddingHorizontal: 20, gap: 10 }}
       data={(data ?? []) as WorkOrder[]}
       keyExtractor={(item) => String(item.id)}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
-      }
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       showsVerticalScrollIndicator={false}
       ListHeaderComponent={
-        <Text style={[styles.screenTitle, { color: colors.foreground }]}>Service History</Text>
+        <View style={{ gap: 12, marginBottom: 4 }}>
+          <Text style={[styles.screenTitle, { color: colors.foreground, textAlign: isRTL ? "right" : "left" }]}>
+            {t.history.title}
+          </Text>
+          {visitCount > 0 && !isLoading ? (
+            <View style={[styles.summaryRow, { flexDirection: isRTL ? "row-reverse" : "row", borderColor: colors.border, backgroundColor: colors.card }]}>
+              <View style={styles.summaryItem}>
+                <Text style={[styles.summaryValue, { color: colors.foreground }]}>{visitCount}</Text>
+                <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>{t.history.summary}</Text>
+              </View>
+              <View style={[styles.summaryDivider, { backgroundColor: colors.border }]} />
+              <View style={styles.summaryItem}>
+                <Text style={[styles.summaryValue, { color: colors.primary }]}>
+                  {t.common.currency} {totalSpent.toFixed(3)}
+                </Text>
+                <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>{t.history.totalSpent}</Text>
+              </View>
+            </View>
+          ) : null}
+        </View>
       }
-      renderItem={({ item }) => <WorkOrderCard item={item} colors={colors} />}
+      renderItem={({ item }) => (
+        <WorkOrderCard item={item} colors={colors} isRTL={isRTL} t={t} locale={locale} />
+      )}
       ListEmptyComponent={
         isLoading ? (
           <View style={[styles.center, { height: 200 }]}>
@@ -163,10 +191,8 @@ export default function HistoryScreen() {
         ) : (
           <View style={[styles.emptyState, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Feather name="clipboard" size={28} color={colors.mutedForeground} />
-            <Text style={[styles.emptyTitle, { color: colors.mutedForeground }]}>No service records</Text>
-            <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>
-              Your vehicle's service history will appear here
-            </Text>
+            <Text style={[styles.emptyTitle, { color: colors.mutedForeground }]}>{t.history.empty}</Text>
+            <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>{t.history.emptySub}</Text>
           </View>
         )
       }
@@ -176,17 +202,28 @@ export default function HistoryScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  screenTitle: { fontSize: 26, fontFamily: "Inter_700Bold", marginBottom: 8 },
+  screenTitle: { fontSize: 26, fontFamily: "Inter_700Bold" },
+  summaryRow: {
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 16,
+    alignItems: "center",
+    justifyContent: "space-around",
+  },
+  summaryItem: { alignItems: "center", gap: 3 },
+  summaryValue: { fontSize: 18, fontFamily: "Inter_700Bold" },
+  summaryLabel: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  summaryDivider: { width: 1, height: 32 },
   card: { borderRadius: 12, borderWidth: 1, padding: 16, gap: 8 },
-  cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8 },
+  cardTop: { justifyContent: "space-between", alignItems: "flex-start", gap: 8 },
   orderNum: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  badgeRow: { flexDirection: "row", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" },
+  badgeRow: { gap: 6, flexWrap: "wrap", justifyContent: "flex-end" },
   statusPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 5 },
   statusPillText: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 0.5, textTransform: "uppercase" },
   actionPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 5 },
   actionPillText: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 0.5, textTransform: "uppercase" },
   services: { fontSize: 13, fontFamily: "Inter_400Regular", textTransform: "capitalize" },
-  cardBottom: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  cardBottom: { justifyContent: "space-between", alignItems: "center" },
   date: { fontSize: 12, fontFamily: "Inter_400Regular" },
   cost: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   emptyState: {
